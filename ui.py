@@ -32,7 +32,7 @@ def esc(v):
 
 CSS = """
 <style>
-@font-face { font-family: 'Archivo'; src: url('/app/static/fonts/Archivo.ttf') format('truetype'); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: 'Archivo'; src: url('app/static/fonts/Archivo.ttf') format('truetype'); font-weight: 100 900; font-stretch: 62% 125%; }
 :root { --paper: #E6E7E3; --ink: #111312; --muted: #6C726D; --lime: #C9F23D; --line: rgba(17,19,18,.10);
         --glass: rgba(244,245,242,.72); --display: 'Archivo', 'Pretendard', sans-serif; }
 .stApp { background: var(--paper); }

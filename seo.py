@@ -40,9 +40,9 @@ def inject(secrets=None):
     <meta name="twitter:title" content="{html.escape(TITLE)}" />
     <meta name="twitter:description" content="{html.escape(DESC)}" />
     <meta name="twitter:image" content="{og_image}" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/app/static/favicon-16.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/app/static/favicon-32.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/app/static/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="app/static/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="app/static/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="app/static/apple-touch-icon.png" />
     {MARK}"""
         if MARK in text:
             # 이전에 넣은 태그를 새 내용으로 교체 (APP_URL 이 바뀐 경우 대비)

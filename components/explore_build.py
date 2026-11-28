@@ -126,7 +126,8 @@ def build_component():
     봉우리 데이터는 실행 중에 파이썬이 args 로 보낸다 (DB 를 고치면 다음 화면에 바로 반영)."""
     from icons import _raw
     meta = json.loads((STATIC / "terrain" / "meta.json").read_text(encoding="utf-8"))
-    base = "/app/static/"
+    # 컴포넌트 화면(.../component/<이름>/index.html) 기준 상대 경로: 로컬과 배포(앞에 /~/+/ 가 붙음) 모두 동작
+    base = "../../app/static/"
     height_js = ("(function(){var x=new XMLHttpRequest();x.open('GET','" + base + "terrain/height.bin',false);"
                  "x.overrideMimeType('text/plain; charset=x-user-defined');x.send();var s=x.responseText,"
                  "b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;return b.buffer;})()")
