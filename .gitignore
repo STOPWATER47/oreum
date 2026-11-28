@@ -1,0 +1,11 @@
+# 로컬 데이터베이스 / 비밀 정보
+oreum.db
+gyul_map.db
+.streamlit/secrets.toml
+# 실행 중에 자동으로 만들어지는 파일
+components/_explore/
+__pycache__/
+*.pyc
+
+# 로컬 실행용
+*.bat

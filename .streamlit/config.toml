@@ -1,0 +1,47 @@
+[server]
+# static/ 폴더(폰트·지형 데이터·봉우리 이미지·OG 이미지)를 /app/static/ 주소로 제공
+enableStaticServing = true
+# 파일을 고치면 실행 창을 다시 켜지 않아도 자동으로 반영 (OneDrive 폴더에서도 감지되도록 poll 방식)
+runOnSave = true
+fileWatcherType = "poll"
+
+[theme]
+base = "light"
+primaryColor = "#111312"
+backgroundColor = "#E6E7E3"
+secondaryBackgroundColor = "#F4F5F2"
+textColor = "#111312"
+font = "Pretendard"
+headingFont = "Pretendard"
+codeFont = "Pretendard"
+baseRadius = "0.75rem"
+borderColor = "#D3D6D1"
+showWidgetBorder = true
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/fonts/Pretendard-Regular.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/fonts/Pretendard-Medium.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/fonts/Pretendard-SemiBold.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/fonts/Pretendard-Bold.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/fonts/Pretendard-ExtraBold.woff2"
+weight = 800
+
+[client]
+toolbarMode = "minimal"

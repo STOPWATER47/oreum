@@ -1,0 +1,791 @@
+<title>OREUM Jeju</title>
+<style>
+/* 레이아웃: 위쪽은 밝은 3D 지형 위 반투명 패널, 아래쪽은 검은 밴드에 어두운 카드 */
+@font-face { font-family: 'Pretendard'; src: url(__FONT_SRC__) format('woff2-variations'); font-weight: 45 920; font-display: swap; }
+@font-face { font-family: 'Archivo'; src: url(__DISPLAY_SRC__) format('truetype-variations'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+:root {
+  --paper: #E6E7E3;
+  --ink: #111312;
+  --muted: #6C726D;
+  --glass: rgba(244, 245, 242, .62);
+  --glass-line: rgba(255, 255, 255, .8);
+  --night: #0C0E0D;
+  --night-card: #171A18;
+  --night-line: rgba(255, 255, 255, .09);
+  --night-text: #E9ECE8;
+  --night-muted: #8A918B;
+  --lime: #C9F23D;
+  --smoke: rgba(14, 16, 15, .74);       /* 반투명 검정 유리 */
+  --smoke-line: rgba(255, 255, 255, .14);
+  --ok: #18A36B; --tight: #E3A400; --closed: #E9572B; --before: #8A8F8B; --free: #C9F23D;
+  --body: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --display: 'Archivo', 'Pretendard', sans-serif;
+  --band: 278px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); overflow: hidden; -webkit-font-smoothing: antialiased;
+       word-break: keep-all; overflow-wrap: break-word; }  /* 한국어는 단어 단위로 줄바꿈 */
+#stage { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--band) - 28px); }
+#stage canvas { display: block; }
+.glass { background: var(--glass); border: 1px solid var(--glass-line);
+         backdrop-filter: blur(20px) saturate(1.2); -webkit-backdrop-filter: blur(20px) saturate(1.2);
+         box-shadow: 0 12px 34px rgba(25, 30, 27, .10); }
+svg.i { width: 18px; height: 18px; flex-shrink: 0; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.num { font-family: var(--display); font-stretch: 108%; font-variant-numeric: tabular-nums; }
+.z { position: fixed; z-index: 5; }
+
+.top { left: max(20px, env(safe-area-inset-left, 0px)); right: max(20px, env(safe-area-inset-right, 0px)); top: max(18px, env(safe-area-inset-top, 0px));
+       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand .mark { width: 34px; height: 34px; border-radius: 11px; background: var(--ink); display: grid; place-items: center; }
+.brand .wm { font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 22px; letter-spacing: .04em; }
+.nav { position: relative; display: flex; gap: 0; padding: 5px; border-radius: 999px; width: 640px; }
+.nav button { position: relative; z-index: 1; flex: 1 1 0; border: 0; background: none; height: 40px; padding: 0; border-radius: 999px; font-weight: 600; font-size: 14px; color: #3B403C; transition: color .25s; }
+.nav button[aria-current="page"] { color: var(--lime); }
+/* 검은 알약(선택 표시)은 버튼 뒤에서 미끄러지듯 움직인다 */
+.nav .ind { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 5); border-radius: 999px; background: var(--ink);
+            transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .38s cubic-bezier(.3, .7, .2, 1); }
+.right { display: flex; justify-content: flex-end; gap: 8px; }
+.roundbtn { height: 44px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
+
+.filters { left: max(20px, env(safe-area-inset-left, 0px)); top: 84px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 420px); }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; }
+.pill select { appearance: none; border: 0; background: transparent; font-weight: 700; cursor: pointer; }
+.pill .lab { color: var(--muted); font-weight: 500; }
+.pill .cv { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.9); }
+.pill { cursor: pointer; } .pill .cv svg { transition: transform .2s; } .pill.open .cv svg { transform: rotate(180deg); }
+.pill.open { box-shadow: 0 0 0 2px var(--ink); }
+/* 필터 목록: 브라우저 기본(흰 목록) 대신 반투명 메뉴 */
+.dd { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 20px; max-height: 340px; overflow-y: auto; scrollbar-width: none;
+      box-shadow: 0 18px 40px rgba(25,30,27,.16); animation: dd-in .16s ease-out; }
+.dd[hidden] { display: none; }
+.dd button { text-align: left; height: 36px; padding: 0 16px; border: 0; background: none; border-radius: 999px; font: inherit; font-weight: 600; font-size: 13.5px; color: #3B403C; white-space: nowrap; cursor: pointer; }
+.dd button:hover, .dd button:focus-visible { background: rgba(17,19,18,.07); outline: none; }
+.dd button.on { background: var(--ink); color: var(--lime); }
+@keyframes dd-in { from { opacity: 0; transform: translateY(-4px); } }
+.searchwrap { display: inline-flex; align-items: center; height: 40px; border-radius: 999px; background: var(--smoke); border: 1px solid var(--smoke-line); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #fff; padding: 0 6px 0 13px; gap: 6px; }
+.searchwrap input { width: 150px; border: 0; background: transparent; color: #fff; outline: none; font-weight: 600; font-size: 13.5px; }
+.searchwrap input::placeholder { color: #9AA19B; }
+
+.hero { left: max(20px, env(safe-area-inset-left, 0px)); top: 152px; }
+.hero h1 { margin: 0; font-family: var(--display); font-stretch: 118%; font-weight: 300; font-size: 54px; line-height: .98; letter-spacing: -.01em; text-transform: uppercase; }
+.hero h1 b { font-weight: 700; }
+.hero .tagc { display: inline-flex; vertical-align: middle; margin-left: 10px; height: 30px; padding: 0 14px; align-items: center; border-radius: 999px; border: 1.5px solid var(--ink); font-family: var(--body); font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.histo { margin-top: 18px; width: 300px; border-radius: 26px; padding: 16px 18px 14px; }
+.histo .hd { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 700; }
+.histo .hd span { color: var(--muted); font-weight: 600; font-size: 12px; }
+.histo .bars { display: flex; align-items: flex-end; gap: 4px; height: 66px; margin-top: 12px; }
+.histo .bars i { flex: 1; border-radius: 3px 3px 1px 1px; background: rgba(17,19,18,.22); min-height: 2px; }
+.histo .bars i.on { background: var(--ink); }
+.histo .ax { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-top: 6px; }
+
+.markers { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+.mk { position: absolute; left: 0; top: 0; will-change: transform; }
+.pk { pointer-events: auto; border: 0; padding: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.pk .lb { display: none; white-space: nowrap; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.9); box-shadow: 0 2px 10px rgba(0,0,0,.12); margin-bottom: 4px; }
+.pk .lb .num { color: var(--muted); margin-left: 4px; font-size: 11px; font-weight: 600; }
+.pk .stem { width: 1.5px; height: 14px; background: rgba(17,19,18,.55); }
+.pk .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); margin-top: -1px; }
+.pk.labeled .lb, .pk.hover .lb { display: block; }
+.pk.sel .lb { display: block; background: var(--ink); color: #fff; }
+.pk.sel .lb .num { color: var(--lime); }
+.pk.sel .dot { border-color: var(--ink); background: var(--lime); width: 14px; height: 14px; }
+.pk.sel .stem { height: 24px; background: var(--ink); }
+.pk.dim { opacity: .28; }
+.cl { pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.cl i { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.45), 0 2px 6px rgba(0,0,0,.2); }
+.cl b { position: absolute; left: 42px; top: -12px; font-family: var(--display); font-stretch: 108%; font-size: 15px; font-weight: 700; }
+.cl span { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 700; color: #3B403C; }
+
+.detail { right: max(20px, env(safe-area-inset-right, 0px)); top: 96px; width: 360px; --rh: 232px; }
+.render { position: relative; height: var(--rh); border-radius: 30px 30px 0 0; overflow: hidden; background: rgba(214, 222, 205, .62); }
+.render img { position: absolute; left: 50%; bottom: -6px; width: 112%; transform: translateX(-50%); }
+.render .tx { position: absolute; left: 22px; top: 22px; right: 22px; }
+.render .eyebrow { font-size: 11.5px; font-weight: 600; color: #4E5650; }
+.render h2 { margin: 4px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -.5px; text-wrap: balance; }
+.render .big { position: absolute; top: 64px; transform: translateX(-50%); text-align: center; z-index: 1; }
+.render .big .v { font-family: var(--display); font-stretch: 108%; font-weight: 300; font-size: 52px; line-height: 1; letter-spacing: -.02em; }
+.render .big .v sup { font-size: 15px; font-weight: 600; vertical-align: top; margin-left: 2px; position: relative; top: 6px; }
+.render .leader { position: absolute; width: 1.5px; background: var(--ink); z-index: 1; }
+.render .pillbar { position: absolute; left: 22px; top: 124px; display: flex; flex-direction: column; gap: 8px; z-index: 1; }
+.tagp { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.85); width: max-content; }
+.tagp .d { width: 7px; height: 7px; border-radius: 50%; }
+.render .meta { position: absolute; right: 22px; top: 128px; font-size: 12px; font-weight: 600; color: #3B403C; display: flex; align-items: center; gap: 6px; z-index: 1; }
+.closeb { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0,0,0,.12); z-index: 3; }
+.knob { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); width: 44px; height: 44px; border-radius: 50%; background: var(--lime); border: 5px solid rgba(244,245,242,.9); display: grid; place-items: center; color: var(--ink); }
+.block { position: relative; background: var(--smoke); border: 1px solid var(--smoke-line); border-top: 0; color: #fff; border-radius: 0 0 30px 30px; padding: 30px 22px 18px;
+         backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); }
+.block .row b, .block .stats .row b { color: #fff; }
+.block .lead svg { color: var(--lime); }
+.block .scroller { max-height: var(--bh, none); overflow-y: auto; scrollbar-width: none; margin: 0 -6px; padding: 0 6px; }
+.block .scroller::-webkit-scrollbar { display: none; }
+.block .scroller.more { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.detail.compact .render .big, .detail.compact .render .leader, .detail.compact .render .meta { display: none; }
+.detail.compact .render .pillbar { top: 76px; flex-direction: row; flex-wrap: wrap; right: 22px; }
+.block .lead .src { margin-left: auto; font-size: 10.5px; font-weight: 600; opacity: .7; }
+.rtag { pointer-events: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 11px; font-weight: 700; padding: 3px 9px 3px 4px; border-radius: 999px; background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+.rtag i { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 9px; color: #fff; background: var(--ink); }
+.rtag.end i { background: var(--lime); color: var(--ink); }
+.rtag.dim { opacity: .75; font-weight: 600; }
+.block .lead { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.block .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 0; font-size: 13px; }
+.block .row span:first-child { display: flex; align-items: center; gap: 8px; opacity: .85; }
+.block .row b { font-family: var(--display); font-stretch: 108%; font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.block .row b small { font-family: var(--body); font-size: 12px; font-weight: 600; margin: 0 3px 0 1px; opacity: .8; }
+.block .entry { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); font-size: 12.5px; font-weight: 600; display: flex; gap: 8px; }
+.block .entry .d { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+.block .others { margin-top: 12px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.block .others button { flex-shrink: 0; }
+.block .row { padding: 4px 0; }
+.block .stats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+.block .stats .row b { font-size: 20px; }
+.block .others button { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font-size: 12px; font-weight: 600; }
+.block .others button.on { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.block .acts { display: flex; gap: 8px; margin-top: 12px; }
+.block .acts a, .block .acts button { flex: 1; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; }
+.block .acts a { border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.1); color: #fff; }
+.block .acts button { border: 0; background: var(--lime); color: var(--ink); }
+.block .warn { margin-top: 10px; font-size: 12px; font-weight: 600; display: flex; gap: 6px; opacity: .92; }
+
+.ctrls { left: 50%; transform: translateX(-50%); bottom: calc(var(--band) + 6px); display: flex; gap: 4px; padding: 5px; border-radius: 999px; }
+.ctrls button { width: 40px; height: 40px; border-radius: 999px; border: 1px solid rgba(255,255,255,.75); background: rgba(255,255,255,.32); display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+.ctrls button.on { background: var(--ink); color: var(--lime); border-color: var(--ink); }
+
+.band { left: 0; right: 0; bottom: 0; height: var(--band); background: var(--night); color: var(--night-text); border-radius: 30px 30px 0 0;
+        padding: 18px max(20px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.band .bar { display: flex; align-items: center; gap: 8px; }
+.chipd { height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--night-line); background: rgba(255,255,255,.05); color: var(--night-text); font-size: 13px; font-weight: 600; }
+.chipd.on { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.sep { width: 4px; height: 4px; border-radius: 50%; background: #4A504B; }
+.pager { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.pager button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--night-line); background: rgba(255,255,255,.06); color: var(--night-text); display: grid; place-items: center; }
+.pager .cnt { font-family: var(--display); font-stretch: 108%; font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pager .cnt small { font-size: 13px; color: var(--night-muted); margin-left: 4px; }
+.pager .cnt small.pre { margin: 0 6px 0 0; letter-spacing: .04em; }
+.rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; flex: 1; }
+.card { flex: 0 0 392px; scroll-snap-align: start; border-radius: 26px; background: var(--night-card); border: 1px solid var(--night-line); padding: 14px 18px; text-align: left;
+        color: var(--night-text); position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr 108px; grid-template-rows: auto 1fr auto; column-gap: 8px; }
+.card.sel { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); }
+.card .thumb { position: absolute; left: 30px; bottom: -22px; width: 230px; opacity: .5; pointer-events: none; }
+.card .hd { grid-column: 1; display: flex; gap: 10px; align-items: center; position: relative; }
+.card .hd .ico { width: 34px; height: 34px; border-radius: 10px; background: #252A27; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 12px; color: var(--lime); }
+.card .nm { font-size: 17px; font-weight: 700; }
+.card .rg { font-size: 11.5px; color: var(--night-muted); margin-top: 2px; }
+.card .tags { grid-column: 1; display: flex; flex-wrap: wrap; gap: 6px; align-content: start; margin-top: 12px; position: relative; }
+.card .tags span { height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--night-line); background: rgba(12,14,13,.72); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
+.card .ft { grid-column: 1; font-size: 11.5px; color: var(--night-muted); display: flex; align-items: center; gap: 6px; position: relative; }
+.card .ring { grid-column: 2; grid-row: 1 / 4; align-self: center; position: relative; width: 108px; height: 108px; }
+.card .ring svg { width: 108px; height: 108px; transform: rotate(-90deg); }
+.card .ring .c { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.card .ring .c b { font-family: var(--display); font-stretch: 108%; font-size: 26px; font-weight: 500; line-height: 1; }
+.card .ring .c b small { font-size: 13px; }
+.card .ring .c span { display: block; font-size: 10.5px; color: var(--night-muted); margin-top: 3px; }
+.empty { color: var(--night-muted); font-weight: 600; padding: 20px; }
+.credit { left: max(20px, env(safe-area-inset-left, 0px)); bottom: calc(var(--band) + 12px); font-size: 10px; color: var(--muted); max-width: 30%; }
+.hero { transition: opacity .4s; }
+.hero.away { opacity: 0; pointer-events: none; }
+
+@media (max-width: 1180px) { .hero { display: none; } }
+@media (max-height: 800px) and (min-width: 901px) {
+  :root { --band: 236px; }
+  .hero { display: none; }
+  .band { padding-top: 14px; gap: 10px; }
+  .card { padding: 10px 16px; grid-template-columns: 1fr 92px; }
+  .card .tags { margin-top: 8px; } .card .tags span { height: 24px; }
+  .card .ring, .card .ring svg { width: 92px; height: 92px; }
+  .detail { top: 88px; }
+}
+@media (max-width: 900px) {
+  :root { --band: 0px; }
+  .nav, .band, .credit { display: none; }
+  .top { grid-template-columns: 1fr auto; }
+  .filters { max-width: calc(100% - 40px); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; top: 74px; }
+  .filters > * { flex-shrink: 0; }
+  .detail { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: auto; top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+  .detail { --rh: 180px !important; } .render .big, .render .leader, .render .pillbar, .render .meta { display: none; }
+  .ctrls { bottom: auto; top: 128px; left: auto; right: 12px; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div id="stage" aria-label="제주 3D 지형 지도"></div>
+<div class="markers" id="markers"></div>
+
+<div class="z top">
+  <div class="brand"><span class="wm">OREUM</span></div>
+  <nav class="nav glass" id="nav" aria-label="메뉴">
+    <span class="ind" id="nav-ind" aria-hidden="true"></span><button aria-current="page">탐색</button><button>봉우리 관리</button><button>코스 관리</button><button>등반 기록</button><button>통계</button>
+  </nav>
+  <div class="right"><span class="roundbtn glass" id="clock"></span></div>
+</div>
+
+<div class="z filters">
+  <label class="searchwrap"><span id="ic-search"></span><input id="f-q" type="search" placeholder="오름 이름 · 지역"></label>
+  <label class="pill glass"><span class="lab">권역</span><select id="f-area"><option value="">전체</option></select><span class="cv"></span></label>
+  <label class="pill glass"><span class="lab">종류</span><select id="f-kind"><option value="">전체</option><option>오름</option><option>산</option></select><span class="cv"></span></label>
+  <label class="pill glass"><span class="lab">해발</span><select id="f-elev">
+    <option value="">전체</option><option value="0-200">200m 미만</option><option value="200-500">200–500m</option>
+    <option value="500-1000">500–1000m</option><option value="1000-2000">1000m 이상</option></select><span class="cv"></span></label>
+  <label class="pill glass"><span class="lab">난이도</span><select id="f-diff"><option value="">전체</option><option>쉬움</option><option>보통</option><option>어려움</option></select><span class="cv"></span></label>
+  <label class="pill glass"><span class="lab">편도</span><select id="f-dur"><option value="">전체</option><option value="20">20분 이내</option><option value="60">1시간 이내</option><option value="180">3시간 이내</option></select><span class="cv"></span></label>
+</div>
+
+<div class="z hero">
+  <h1><b>Jeju</b><br>Oreum <span class="tagc" id="h-tag">높이 2.5배 강조</span></h1>
+  <div class="histo glass"><div class="hd">해발 분포 <span id="h-sum"></span></div><div class="bars" id="h-bars"></div>
+    <div class="ax num"><span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000m</span></div></div>
+</div>
+
+<aside class="z detail" id="detail" aria-live="polite"></aside>
+
+<div class="z ctrls glass" aria-label="지도 조작">
+  <button class="on" id="c-3d" aria-pressed="true">3D</button>
+  <button id="c-in" aria-label="확대"></button><button id="c-out" aria-label="축소"></button><button id="c-reset" aria-label="처음 시점으로"></button>
+
+</div>
+<div class="z credit">해발·비고·형태 제주특별자치도 오름 현황(2024.3.31) · 지형 NASA SRTM 30m · 탐방로 © OpenStreetMap 기여자 · 위치 카카오맵 · 경계 통계청 SGIS · 지형 높이는 2.5배 강조 · 나무는 고도·경사로 그린 장식</div>
+
+<section class="z band" aria-label="봉우리 목록">
+  <div class="bar" id="sorts"></div>
+  <div class="rail" id="rail"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineMaterial.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegments2.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/Line2.js"></script>
+<script>
+/*__BOOT__*/
+</script>
+<script>
+window.__oreumMain = function () {
+  const G = window.OREUM, DAYS = ['월','화','수','목','금','토','일'];
+  const $ = id => document.getElementById(id);
+  const ic = (n, s = 18) => (G.icons[n] || '').replace('<svg ', `<svg class="i" width="${s}" height="${s}" `);
+  const fmt = m => m == null ? '' : String(Math.floor(m % 1440 / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
+  const dur = m => { const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h}시간 ${r}분` : h ? `${h}시간` : `${r}분`; };
+  const durBig = m => { const h = Math.floor(m / 60), r = m % 60; return (h ? `${h}<small>시간</small>` : '') + (r || !h ? `${r}<small>분</small>` : ''); };
+  const DIFFC = { '쉬움': 'var(--ok)', '보통': 'var(--tight)', '어려움': 'var(--closed)' };
+  const ENTRY = { open: ['지금 입산 가능','var(--ok)'], tight: ['입산 가능 · 하산 빠듯','var(--tight)'], before: ['입산 시작 전','var(--before)'],
+                  closed: ['오늘 입산 마감','var(--closed)'], free: ['시간 제한 없음','var(--free)'] };
+  const R = G.renders || {};
+
+  function inSeason(r, mo) { return r.sm <= r.em ? (r.sm <= mo && mo <= r.em) : (mo >= r.sm || mo <= r.em); }
+  function entry(c, mo, m) {
+    const r = (c.rules || []).find(r => inSeason(r, mo));
+    if (!r) return { code: 'free', text: '입산 시간 제한 없음 · 해 지기 전 하산 권장' };
+    if (m < r.open) return { code: 'before', text: `${fmt(r.open)}부터 입산 · ${r.season} 마감 ${fmt(r.close)}` };
+    if (m >= r.close) return { code: 'closed', text: `${r.season} 입산 마감 ${fmt(r.close)} 지남` };
+    const arrive = m + c.min;
+    if (r.descent != null && arrive > r.descent) return { code: 'tight', text: `지금 출발하면 ${fmt(arrive)} 도착 · 하산 마감 ${fmt(r.descent)}` };
+    return { code: 'open', text: `마감까지 ${dur(r.close - m)} · 지금 출발하면 ${fmt(arrive)} 도착` };
+  }
+
+  const kst = new Date(Date.now() + (9 * 60 + new Date().getTimezoneOffset()) * 60000);
+  const NOW = { mo: kst.getMonth() + 1, min: kst.getHours() * 60 + kst.getMinutes(), d: (kst.getDay() + 6) % 7 };
+  $('clock').innerHTML = ic('clock', 16) + `<span class="num">${NOW.mo}.${String(kst.getDate()).padStart(2,'0')} ${DAYS[NOW.d]} ${fmt(NOW.min)}</span>`;
+  $('ic-search').innerHTML = ic('magnifying-glass', 16);
+  document.querySelectorAll('.cv').forEach(e => e.innerHTML = ic('chevron-down', 12));
+  $('c-in').innerHTML = ic('plus'); $('c-out').innerHTML = ic('minus'); $('c-reset').innerHTML = ic('arrow-path');
+  [...new Set(G.peaks.map(p => p.area))].sort().forEach(a => $('f-area').add(new Option(a, a)));
+  // 필터 드롭다운: 값은 원래 <select> 에 두고, 목록만 디자인에 맞춘 메뉴로 띄운다
+  const dd = document.createElement('div'); dd.className = 'dd glass'; dd.hidden = true; dd.setAttribute('role', 'listbox'); document.body.appendChild(dd);
+  let ddSel = null;
+  const ddClose = () => { dd.hidden = true; if (ddSel) ddSel.closest('.pill').classList.remove('open'); ddSel = null; };
+  const ddOpen = sel => {
+    if (ddSel === sel) return ddClose();
+    ddClose(); ddSel = sel;
+    const pill = sel.closest('.pill'), r = pill.getBoundingClientRect();
+    pill.classList.add('open');
+    dd.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" data-i="${i}" class="${i === sel.selectedIndex ? 'on' : ''}">${o.text}</button>`).join('');
+    dd.style.left = Math.min(r.left, innerWidth - 220) + 'px'; dd.style.top = (r.bottom + 8) + 'px'; dd.style.minWidth = Math.max(160, r.width) + 'px';
+    dd.hidden = false; (dd.querySelector('.on') || dd.firstChild).focus();
+  };
+  dd.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !ddSel) return;
+    ddSel.selectedIndex = +b.dataset.i; ddSel.dispatchEvent(new Event('change', { bubbles: true })); ddClose(); });
+  dd.addEventListener('keydown', e => { const bs = [...dd.querySelectorAll('button')], k = bs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs.at((k + (e.key === 'ArrowDown' ? 1 : -1)) % bs.length).focus(); }
+    if (e.key === 'Escape') { const s0 = ddSel; ddClose(); s0.focus(); } });
+  document.querySelectorAll('.filters .pill select').forEach(sel => {
+    sel.addEventListener('mousedown', e => { e.preventDefault(); ddOpen(sel); });
+    sel.addEventListener('keydown', e => { if ([' ', 'Enter', 'ArrowDown'].includes(e.key)) { e.preventDefault(); ddOpen(sel); } });
+    sel.closest('.pill').addEventListener('click', e => { if (e.target !== sel) { e.preventDefault(); ddOpen(sel); } });
+  });
+  document.addEventListener('mousedown', e => { if (ddSel && !dd.contains(e.target) && !ddSel.closest('.pill').contains(e.target)) ddClose(); });
+  window.addEventListener('resize', ddClose);
+  document.querySelector('.filters').addEventListener('scroll', ddClose);
+  // 메뉴 이동: Streamlit 안에서는 파이썬으로 신호를 보내 페이지를 바꾸고, 그 밖에서는 링크로 이동
+  // 메뉴 선택 표시: 직전 화면 위치에서 '탐색' 위치로 미끄러져 들어오고, 누르면 그 메뉴로 미끄러진 뒤 이동
+  const ind = $('nav-ind'), navBtns = document.querySelectorAll('#nav button');
+  const slide = i => { ind.style.setProperty('--i', i); navBtns.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); };
+  if (G.navFrom) { ind.style.transition = 'none'; slide(G.navFrom); ind.offsetWidth; ind.style.transition = ''; requestAnimationFrame(() => slide(0)); }
+  const PAGE_PATHS = ['', 'peaks', 'courses', 'hikes', 'stats'];
+  const goPage = (i, extra) => {
+    slide(i);
+    extra = extra || {};
+    const peak = extra.peak || state.sel, q = peak ? `?peak=${peak}` + (extra.course ? `&course=${extra.course}` : '') : '';
+    setTimeout(() => {
+      // Streamlit 앱 안: 부모 창의 주소만 바꿔 바로 이동 (파이썬을 한 번 더 돌리지 않아 빠르고 깜빡임이 적음)
+      try {
+        const w = window.parent;
+        if (w === window || !G.send) throw new Error('standalone');
+        w.history.pushState({}, '', w.location.pathname.replace(/[^/]*$/, '') + PAGE_PATHS[i] + q);
+        w.dispatchEvent(new w.PopStateEvent('popstate', { state: {} }));
+        return;
+      } catch (e) { /* 아래 방법으로 */ }
+      if (G.send) G.send(Object.assign({ action: 'nav', page: i, sel: state.sel }, extra));
+      else if (G.links && G.links[i]) window.top.location.href = G.links[i] + q;
+    }, 260);
+  };
+  document.querySelectorAll('#nav button').forEach((b, i) => { if (i) b.onclick = () => goPage(i); });
+
+  const state = { q: '', area: '', kind: '', elev: '', diff: '', dur: '', sort: 'elev', sel: G.start.sel, course: null };
+  ['q','area','kind','elev','diff','dur'].forEach(k => { const el = $('f-' + k);
+    el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', e => { state[k] = e.target.value.trim(); refresh(); }); });
+
+  const SORTS = [['elev', '높은 순'], ['prom', '비고 큰 순'], ['slope', '가파른 순'], ['short', '짧은 코스 순'], ['hikes', '기록 많은 순']];
+  $('sorts').innerHTML = SORTS.map(([k, l], i) => `${i ? '<span class="sep"></span>' : ''}<button class="chipd${k === state.sort ? ' on' : ''}" data-k="${k}">${l}</button>`).join('') +
+    `<div class="pager"><button id="pg-prev" aria-label="이전 봉우리">${ic('arrow-left', 16)}</button><span class="cnt" id="pg-cnt"></span><button id="pg-next" aria-label="다음 봉우리">${ic('arrow-right', 16)}</button></div>`;
+  $('sorts').querySelectorAll('.chipd').forEach(b => b.onclick = () => { state.sort = b.dataset.k; $('sorts').querySelectorAll('.chipd').forEach(x => x.classList.toggle('on', x === b)); refresh(); });
+
+  // ---- 3D 지형
+  const [LON0, LAT0, LON1, LAT1] = G.terrain.bbox, [GW, GH] = G.terrain.grid;
+  const COS = Math.cos(33.38 * Math.PI / 180);
+  const WD = 10, DP = WD * (LAT1 - LAT0) / ((LON1 - LON0) * COS);
+  const VBASE = WD / ((LON1 - LON0) * 111320 * COS);      // 1m 를 화면 단위로: 가로와 같은 축척 = 실제 비율
+  const EXAG = 2.5;                                       // 높이 차이가 보이도록 세로만 2.5배 (해발 숫자는 실제값)
+  const VS = VBASE * EXAG;
+  const heights = new Uint16Array(G.terrain.height);
+  // 격자 칸을 PlaneGeometry 와 같은 두 삼각형으로 나눠 보간 → 선이 지형 면과 정확히 맞닿음
+  const tri = (v, x0, y0, fx, fy) => fx + fy <= 1
+    ? v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * fx + (v(x0, y0 + 1) - v(x0, y0)) * fy
+    : v(x0 + 1, y0 + 1) + (v(x0, y0 + 1) - v(x0 + 1, y0 + 1)) * (1 - fx) + (v(x0 + 1, y0) - v(x0 + 1, y0 + 1)) * (1 - fy);
+  const hAt = (lon, lat) => {
+    const gx = (lon - LON0) / (LON1 - LON0) * (GW - 1), gy = (LAT1 - lat) / (LAT1 - LAT0) * (GH - 1);
+    const x0 = Math.max(0, Math.min(GW - 2, Math.floor(gx))), y0 = Math.max(0, Math.min(GH - 2, Math.floor(gy)));
+    return tri((x, y) => heights[y * GW + x], x0, y0, gx - x0, gy - y0);
+  };
+  const world = (lon, lat, elev) => new THREE.Vector3((lon - (LON0 + LON1) / 2) / (LON1 - LON0) * WD,
+      Math.max(elev || 0, surf(lon, lat)) * VS, -(lat - (LAT0 + LAT1) / 2) / (LAT1 - LAT0) * DP);
+  const wx = lon => (lon - (LON0 + LON1) / 2) / (LON1 - LON0) * WD, wz = lat => -(lat - (LAT0 + LAT1) / 2) / (LAT1 - LAT0) * DP;
+  // 고해상도 조각(봉우리 주변 2.4km, 30m 격자)
+  const PT = G.terrain.patches, PD = G.terrain.patchData, PN = PT.n;
+  let patch = null;   // { k, lat0, lat1, lon0, lon1, h: Float32Array }
+  function patchFor(kakao) {
+    const e = PT.peaks[kakao]; if (!e) return null;
+    const [idx, lo, st, lat, lon] = e, h = new Float32Array(PN * PN), off = idx * PN * PN;
+    for (let i = 0; i < PN * PN; i++) h[i] = lo + PD[off + i] * st;
+    const dLat = PT.span / 2 / 111320, dLon = PT.span / 2 / (111320 * Math.cos(lat * Math.PI / 180));
+    return { k: kakao, lat0: lat - dLat, lat1: lat + dLat, lon0: lon - dLon, lon1: lon + dLon, h };
+  }
+  function pAt(P, lon, lat) {
+    const gx = (lon - P.lon0) / (P.lon1 - P.lon0) * (PN - 1), gy = (P.lat1 - lat) / (P.lat1 - P.lat0) * (PN - 1);
+    if (gx < 0 || gy < 0 || gx > PN - 1 || gy > PN - 1) return null;
+    const x0 = Math.min(PN - 2, Math.floor(gx)), y0 = Math.min(PN - 2, Math.floor(gy));
+    return tri((x, y) => P.h[y * PN + x], x0, y0, gx - x0, gy - y0);
+  }
+  const surf = (lon, lat) => { const v = patch && pAt(patch, lon, lat); return v != null && v !== false ? v : hAt(lon, lat); };
+
+  const stage = $('stage');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  renderer.setClearColor(0xE6E7E3); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  stage.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.004, 100);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, { enableDamping: true, dampingFactor: .08, minDistance: .12, maxDistance: 16, maxPolarAngle: 1.3, screenSpacePanning: false });
+  const geo = new THREE.PlaneGeometry(WD, DP, GW - 1, GH - 1); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const coarse = Float32Array.from(heights);          // 조각 아래에 깔린 섬 지형은 살짝 낮춰서 가린다
+  function setCoarse() { for (let i = 0; i < pos.count; i++) pos.setY(i, coarse[i] * VS); pos.needsUpdate = true; geo.computeVertexNormals(); }
+  setCoarse();
+  const tex = new THREE.TextureLoader().load(G.terrain.texture); tex.anisotropy = 8; tex.encoding = THREE.sRGBEncoding;
+  const land = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, alphaTest: .5, roughness: 1, metalness: 0, side: THREE.DoubleSide }));
+  land.castShadow = true; land.receiveShadow = true;
+  land.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: .5 });
+  scene.add(land);
+  const pgeo = new THREE.PlaneGeometry(1, 1, PN - 1, PN - 1); pgeo.rotateX(-Math.PI / 2);
+  const pmesh = new THREE.Mesh(pgeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  pmesh.castShadow = true; pmesh.receiveShadow = true; pmesh.visible = false; scene.add(pmesh);
+  function buildPatch() {
+    coarse.set(heights);
+    if (!patch) { pmesh.visible = false; setCoarse(); return; }
+    const pp = pgeo.attributes.position, uv = pgeo.attributes.uv;
+    for (let y = 0; y < PN; y++) for (let x = 0; x < PN; x++) {
+      const i = y * PN + x, lon = patch.lon0 + (patch.lon1 - patch.lon0) * x / (PN - 1), lat = patch.lat1 - (patch.lat1 - patch.lat0) * y / (PN - 1);
+      pp.setXYZ(i, wx(lon), patch.h[i] * VS, wz(lat)); uv.setXY(i, (lon - LON0) / (LON1 - LON0), (lat - LAT0) / (LAT1 - LAT0));
+    }
+    pp.needsUpdate = true; uv.needsUpdate = true; pgeo.computeVertexNormals(); pgeo.computeBoundingSphere(); pmesh.visible = true;
+    // 조각 안쪽의 섬 지형 꼭짓점은 주변 조각 최저값 아래로 내린다 (가장자리 한 칸은 그대로 두어 틈을 막음)
+    const gx0 = Math.ceil((patch.lon0 - LON0) / (LON1 - LON0) * (GW - 1)) + 1, gx1 = Math.floor((patch.lon1 - LON0) / (LON1 - LON0) * (GW - 1)) - 1;
+    const gy0 = Math.ceil((LAT1 - patch.lat1) / (LAT1 - LAT0) * (GH - 1)) + 1, gy1 = Math.floor((LAT1 - patch.lat0) / (LAT1 - LAT0) * (GH - 1)) - 1;
+    const cw = (LON1 - LON0) / (GW - 1), ch = (LAT1 - LAT0) / (GH - 1);
+    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+      const lon = LON0 + gx * cw, lat = LAT1 - gy * ch; let m = Infinity;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = pAt(patch, lon + dx * cw, lat + dy * ch); if (v != null && v < m) m = v; }
+      if (m < Infinity) coarse[gy * GW + gx] = Math.max(0, m - 4);
+    }
+    setCoarse();
+  }
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: .2 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; ground.receiveShadow = true; scene.add(ground);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f86, .8));
+
+  // ---- 나무 (장식용, 위치는 고도·경사로 추정: 한라산 숲띠 350~1450m, 오름 비탈, 들판의 방풍림)
+  const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+  const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+  function forest(lon, lat, h, slope) {          // 0~1 나무가 있을 확률
+    if (h < 3) return 0;
+    const clump = vnoise(lon * 900, lat * 900) * .7 + vnoise(lon * 3200, lat * 3200) * .3;
+    let d;
+    if (h > 1700) d = 0;
+    else if (h > 1450) d = .12;                 // 고산 관목대
+    else if (h > 350) d = .78;                  // 한라산 숲띠
+    else if (slope > .2) d = .85;               // 오름 비탈
+    else if (slope > .1) d = .45;
+    else d = .05;                               // 밭 사이 방풍림
+    return d * Math.min(1, Math.max(0, (clump - .25) * 1.9));
+  }
+  const coneGeo = (() => {                       // 두 층 원뿔(침엽수) + 줄기
+    const a = new THREE.ConeGeometry(.34, .55, 6); a.translate(0, .52, 0);
+    const b = new THREE.ConeGeometry(.26, .45, 6); b.translate(0, .82, 0);
+    const t = new THREE.CylinderGeometry(.05, .06, .3, 5); t.translate(0, .15, 0);
+    return mergeGeo([a, b, t]);
+  })();
+  const roundGeo = (() => {                      // 둥근 활엽수 + 줄기
+    const a = new THREE.IcosahedronGeometry(.36, 0); a.scale(1, .92, 1); a.translate(0, .62, 0);
+    const t = new THREE.CylinderGeometry(.05, .07, .34, 5); t.translate(0, .17, 0);
+    return mergeGeo([a, t]);
+  })();
+  function mergeGeo(list) {
+    const pos = [], nor = [];
+    list.forEach(g => { const n = g.toNonIndexed(); n.computeVertexNormals(); pos.push(...n.attributes.position.array); nor.push(...n.attributes.normal.array); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    const top = pos.length / 3, c = new Float32Array(pos.length);       // 줄기(아래쪽)는 갈색, 잎은 흰색(나무별 색이 곱해짐)
+    for (let i = 0; i < top; i++) { const trunk = pos[i * 3 + 1] < .3 && Math.hypot(pos[i * 3], pos[i * 3 + 2]) < .08; c.set(trunk ? [.26, .17, .09] : [1, 1, 1], i * 3); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
+  }
+  const CONI = [0x173524, 0x1E402B, 0x143021, 0x24492F], BROAD = [0x2F5A27, 0x3B6A2E, 0x4A7A34, 0x56853A, 0x335F2A];
+  function plant(samples, size, shadow) {        // samples: [lon, lat, h, slope, r]
+    const con = samples.filter(t => t[2] > 650 ? t[4] < .8 : t[4] < .25), bro = samples.filter(t => !con.includes(t));
+    const g = new THREE.Group(), o = new THREE.Object3D();
+    const make = (list, geo, pal) => pal.forEach((hex, k) => {          // 색마다 InstancedMesh 하나 (r128 은 나무별 색 지정이 불안정)
+      const part = list.filter(t => Math.floor(hash(t[1] * 9e3, t[0] * 9e3) * pal.length) === k); if (!part.length) return;
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).convertSRGBToLinear(), roughness: .95, metalness: 0, flatShading: true, vertexColors: true }), part.length);
+      part.forEach((t, i) => {
+        const [lon, lat, h, , r] = t, sz = size * (.65 + hash(lon * 7e3, lat * 7e3) * .7) * (h > 1450 ? .5 : 1);
+        o.position.set(wx(lon), h * VS, wz(lat)); o.rotation.y = r * 6.28; o.scale.set(sz, sz * 1.15, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+      });
+      m.castShadow = shadow; m.receiveShadow = true; g.add(m);
+    });
+    make(con, coneGeo, CONI); make(bro, roundGeo, BROAD); return g;
+  }
+  // 섬 전체: 100m 격자에서 듬성듬성
+  const CW = (LON1 - LON0) * 111320 * COS / (GW - 1), CH = (LAT1 - LAT0) * 110950 / (GH - 1);
+  const farSamples = [];
+  for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) {
+    const h = heights[y * GW + x]; if (h < 3) continue;
+    const sl = Math.hypot((heights[y * GW + x + 1] - heights[y * GW + x - 1]) / (2 * CW), (heights[(y + 1) * GW + x] - heights[(y - 1) * GW + x]) / (2 * CH));
+    const lon = LON0 + (x + hash(x, y) - .5) * (LON1 - LON0) / (GW - 1), lat = LAT1 - (y + hash(y, x) - .5) * (LAT1 - LAT0) / (GH - 1);
+    if (hash(x * 1.7, y * 2.3) < forest(lon, lat, h, sl) * .42) farSamples.push([lon, lat, hAt(lon, lat), sl, hash(x * 3.1, y * 5.7)]);
+  }
+  const FAR_SIZE = 150 * VBASE;                 // 멀리서도 숲이 보이도록 나무를 크게(장식)
+  let farTrees = plant(farSamples, FAR_SIZE, false); scene.add(farTrees);
+  let nearTrees = null;
+  function buildNearTrees() {
+    if (nearTrees) { scene.remove(nearTrees); nearTrees.children.forEach(m => { m.dispose(); m.material.dispose(); }); nearTrees = null; }
+    scene.remove(farTrees); farTrees.children.forEach(m => { m.dispose(); m.material.dispose(); });
+    const inP = t => patch && t[0] > patch.lon0 && t[0] < patch.lon1 && t[1] > patch.lat0 && t[1] < patch.lat1;
+    farTrees = plant(farSamples.filter(t => !inP(t)).map(t => [t[0], t[1], hAt(t[0], t[1]), t[3], t[4]]), FAR_SIZE, false); scene.add(farTrees);
+    if (!patch) return;
+    const near = [], step = PT.span / (PN - 1);
+    for (let y = 1; y < PN - 1; y++) for (let x = 1; x < PN - 1; x++) {
+      const hh = patch.h[y * PN + x], sl = Math.hypot((patch.h[y * PN + x + 1] - patch.h[y * PN + x - 1]) / (2 * step), (patch.h[(y + 1) * PN + x] - patch.h[(y - 1) * PN + x]) / (2 * step));
+      const lon = patch.lon0 + (x + hash(x + 31, y) - .5) * (patch.lon1 - patch.lon0) / (PN - 1), lat = patch.lat1 - (y + hash(y + 17, x) - .5) * (patch.lat1 - patch.lat0) / (PN - 1);
+      if (hash(x * 2.9 + 5, y * 1.3) < forest(lon, lat, hh, sl)) near.push([lon, lat, pAt(patch, lon, lat), sl, hash(x * 4.3, y * 6.1)]);
+    }
+    nearTrees = plant(near, 34 * VBASE * 1.3, true); scene.add(nearTrees);
+  }
+
+  const sun = new THREE.DirectionalLight(0xffffff, .85); sun.position.set(-6, 7, -4); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 }); scene.add(sun);
+
+  const HOME = { target: new THREE.Vector3(-0.1, 0, 0.3), pos: new THREE.Vector3(0.4, 8.2, 7.4) };
+  controls.target.copy(HOME.target); camera.position.copy(HOME.pos); controls.update();
+  let anim = null;
+  const go = (t, p) => { anim = { t0: performance.now(), from: [controls.target.clone(), camera.position.clone()], to: [t, p] }; };
+  const flyTo = (target, dist) => { const dir = camera.position.clone().sub(controls.target).normalize(); go(target.clone(), target.clone().add(dir.multiplyScalar(dist))); };
+  $('c-in').onclick = () => flyTo(controls.target, camera.position.distanceTo(controls.target) * .6);
+  $('c-out').onclick = () => flyTo(controls.target, Math.min(16, camera.position.distanceTo(controls.target) * 1.6));
+  $('c-reset').onclick = () => go(HOME.target.clone(), HOME.pos.clone());
+  $('c-3d').onclick = () => {
+    const on = $('c-3d').classList.toggle('on'); $('c-3d').setAttribute('aria-pressed', on);
+    const d = camera.position.distanceTo(controls.target), t = controls.target.clone();
+    go(t, t.clone().add((on ? new THREE.Vector3(.05, .74, .67) : new THREE.Vector3(0, 1, .02)).normalize().multiplyScalar(d)));
+  };
+
+  const layer = $('markers');
+  const markers = G.peaks.map(p => {
+    const el = document.createElement('button'); el.className = 'mk pk';
+    el.innerHTML = `<span class="lb">${p.name}<span class="num">${p.elev}m</span></span><span class="stem"></span><span class="dot"></span>`;
+    el.setAttribute('aria-label', `${p.name} 해발 ${p.elev}m`);
+    el.onclick = () => select(p.id, true);
+    el.onmouseenter = () => el.classList.add('hover'); el.onmouseleave = () => el.classList.remove('hover');
+    if (p.name === '한라산') el.classList.add('halla');
+    layer.appendChild(el); return { el, p, v: world(p.lon, p.lat, p.elev) };
+  });
+  let clusters = [], visible = [];
+  const placeMarkers = () => markers.forEach(m => { m.v = world(m.p.lon, m.p.lat, m.p.elev); });
+
+  // ---- 탐방로 (OpenStreetMap 경로를 지형 위에 그림)
+  const HALLA = new Set(['한라산', '윗세오름', '어승생']);
+  const routeGroup = new THREE.Group(); scene.add(routeGroup);
+  let lineMats = [], routeTags = [];
+  const groupCourses = p => HALLA.has(p.name)
+    ? G.peaks.filter(q => HALLA.has(q.name)).flatMap(q => q.courses).sort((a, b) => !!b.path - !!a.path || b.km - a.km) : p.courses;
+  const curCourse = p => { const cs = groupCourses(p), own = p.courses.filter(x => !x.est).sort((a, b) => !!b.path - !!a.path || b.km - a.km);
+    return cs.find(x => x.id === state.course) || own[0] || p.courses[0]; };
+  const routesFor = p => (HALLA.has(p.name) ? G.peaks.filter(q => HALLA.has(q.name)) : [p]).flatMap(q => q.courses.filter(c => c.path));
+  function drape(path) {
+    const out = [];
+    for (let i = 0; i < path.length; i++) {
+      const [x1, y1] = path[i];
+      if (i) { const [x0, y0] = path[i - 1], m = Math.hypot((x1 - x0) * 93000, (y1 - y0) * 111000), n = Math.ceil(m / (patch ? 12 : 30));
+        for (let k = 1; k < n; k++) out.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]); }
+      out.push(path[i]);
+    }
+    const pts = [];
+    out.forEach(([lon, lat]) => { const inP = patch && pAt(patch, lon, lat) != null; pts.push(wx(lon), (surf(lon, lat) + (inP ? 6 : 8)) * VS, wz(lat)); });
+    return pts;
+  }
+  function addLine(pts, color, width, opacity) {
+    const g = new THREE.LineGeometry(); g.setPositions(pts);
+    const m = new THREE.LineMaterial({ color, linewidth: width, transparent: opacity < 1, opacity, depthTest: true, depthWrite: width < 6 && opacity === 1 });
+    m.resolution.set(stage.clientWidth, stage.clientHeight); lineMats.push(m);
+    const l = new THREE.Line2(g, m); l.computeLineDistances(); l.renderOrder = 2 + routeGroup.children.length; routeGroup.add(l);
+  }
+  function tag(lon, lat, text, cls, mark) {
+    const el = document.createElement('div'); el.className = 'mk rtag ' + cls; el.innerHTML = `<i>${mark}</i>${text}`;
+    layer.appendChild(el); routeTags.push({ el, v: new THREE.Vector3(wx(lon), (surf(lon, lat) + 4) * VS, wz(lat)) });
+  }
+  function drawRoutes() {
+    routeGroup.children.slice().forEach(o => { o.geometry.dispose(); o.material.dispose(); routeGroup.remove(o); });
+    lineMats = []; routeTags.forEach(t => t.el.remove()); routeTags = [];
+    const p = G.peaks.find(x => x.id === state.sel); if (!p) return;
+    const cur = curCourse(p), list = routesFor(p);
+    list.filter(c => !cur || c.id !== cur.id).forEach(c => { const pts = drape(c.path); addLine(pts, 0x111312, 4.5, .35); addLine(pts, 0xffffff, 2.5, .95); });
+    const sel = list.find(c => cur && c.id === cur.id);
+    if (sel) {
+      const pts = drape(sel.path); addLine(pts, 0x111312, 8, 1); addLine(pts, 0xC9F23D, 4.5, 1);
+      const a = sel.path[0], b = sel.path[sel.path.length - 1];
+      tag(a[0], a[1], sel.est ? '탐방로 입구' : sel.start, '', 'S');
+      if (Math.hypot((b[0] - p.lon) * 93000, (b[1] - p.lat) * 111000) > 120) tag(b[0], b[1], sel.est ? '정상' : sel.end, 'end', 'E');
+    }
+    if (HALLA.has(p.name)) list.filter(c => c !== sel).forEach(c => { const a = c.path[0]; tag(a[0], a[1], c.name.replace(' 탐방로', ''), 'dim', ''); });
+  }
+  let patchKey = null;
+  function syncScene(force) {
+    const p = G.peaks.find(x => x.id === state.sel);
+    const k = p && p.name !== '한라산' ? String(p.kakao) : null;
+    if (force || k !== patchKey) { patchKey = k; patch = k ? patchFor(k) : null; buildPatch(); buildNearTrees(); placeMarkers(); }
+    drawRoutes();
+  }
+
+  const slopeOf = p => (R[p.kakao] || {}).slope || Math.round(p.prom / 6);
+  const shortest = p => p.courses.length ? Math.min(...p.courses.map(c => c.min)) : 9999;
+  function matches(p) {
+    if (state.q && !(p.name.includes(state.q) || p.region.includes(state.q) || (p.addr || '').includes(state.q))) return false;
+    if (state.area && p.area !== state.area) return false;
+    if (state.kind && p.kind !== state.kind) return false;
+    if (state.elev) { const [a, b] = state.elev.split('-').map(Number); if (p.elev < a || p.elev >= b) return false; }
+    if (state.diff && !p.courses.some(c => c.diff === state.diff)) return false;
+    if (state.dur && !p.courses.some(c => c.min <= +state.dur)) return false;
+    return true;
+  }
+  const SORTF = { elev: (a, b) => b.elev - a.elev, prom: (a, b) => b.prom - a.prom, slope: (a, b) => slopeOf(b) - slopeOf(a),
+                  short: (a, b) => shortest(a) - shortest(b), hikes: (a, b) => (b.hikes || 0) - (a.hikes || 0) || b.elev - a.elev };
+
+  function refresh() {
+    visible = G.peaks.filter(matches).sort(SORTF[state.sort]);
+    const ids = new Set(visible.map(p => p.id));
+    markers.forEach(m => m.el.classList.toggle('dim', !ids.has(m.p.id)));
+    clusters.forEach(c => c.el.remove());
+    const g = {};
+    visible.forEach(p => (g[p.region] = g[p.region] || []).push(p));
+    const solo = new Set(Object.values(g).filter(ps => ps.length < 2).flat().map(p => p.id));
+    markers.forEach(m => { m.solo = solo.has(m.p.id); });
+    clusters = Object.entries(g).filter(([, ps]) => ps.length >= 2).map(([rg, ps]) => {
+      const lon = ps.reduce((a, p) => a + p.lon, 0) / ps.length, lat = ps.reduce((a, p) => a + p.lat, 0) / ps.length;
+      const el = document.createElement('button'); el.className = 'mk cl glass';
+      el.innerHTML = `<i></i><b>${ps.length}</b><span>${rg}</span>`; el.setAttribute('aria-label', `${rg} ${ps.length}곳`);
+      const v = world(lon, lat, 0); el.onclick = () => flyTo(new THREE.Vector3(v.x, v.y * .5, v.z), 2.4);
+      layer.appendChild(el); return { el, v };
+    });
+    const bins = Array(20).fill(0); visible.forEach(p => bins[Math.min(19, Math.floor(p.elev / 100))]++);
+    const mx = Math.max(1, ...bins);
+    $('h-bars').innerHTML = bins.map((n, i) => `<i style="height:${n / mx * 100}%" title="${i * 100}–${i * 100 + 99}m · ${n}곳"></i>`).join('');
+    $('h-sum').textContent = `${visible.length}곳`;
+    if (state.sel && !ids.has(state.sel)) state.sel = visible[0] ? visible[0].id : null;
+    drawRail(); drawDetail(); refreshHisto();
+  }
+
+  function ring(pct) {
+    const r = 46, c = 2 * Math.PI * r, f = Math.max(.03, Math.min(1, pct / 40));
+    return `<svg viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="${r}" fill="none" stroke="#2A2F2C" stroke-width="7"/>
+      <circle cx="54" cy="54" r="${r}" fill="none" stroke="var(--lime)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c * f} ${c}"/>
+      <circle cx="54" cy="54" r="${r - 13}" fill="none" stroke="#2A2F2C" stroke-width="1" stroke-dasharray="2 4"/></svg>`;
+  }
+  function drawRail() {
+    const rail = $('rail');
+    const ix = visible.findIndex(p => p.id === state.sel);
+    $('pg-cnt').innerHTML = ix < 0 ? `<small class="pre">TOTAL</small>${visible.length}` : `${String(ix + 1).padStart(2, '0')}<small>/ ${visible.length}</small>`;
+    if (!visible.length) { rail.innerHTML = '<div class="empty">조건에 맞는 봉우리가 없어요. 필터를 줄여 보세요.</div>'; return; }
+    rail.innerHTML = visible.slice(0, 60).map(p => {
+      const s = slopeOf(p), sh = shortest(p), img = (R[p.kakao] || {}).url;
+      const diffs = [...new Set(p.courses.map(c => c.diff))];
+      return `<button class="card${p.id === state.sel ? ' sel' : ''}" data-id="${p.id}">
+        ${img ? `<img class="thumb" src="${img}" alt="" loading="lazy">` : ''}
+        <div class="hd"><span class="ico">${p.kind === '산' ? 'MT' : 'OR'}</span><div><div class="nm">${p.name}</div><div class="rg">${p.area} · ${p.region}</div></div></div>
+        <div class="tags"><span class="num">${p.elev.toLocaleString()} m</span><span>비고 ${p.prom}m</span>${sh < 9999 ? `<span>편도 ${dur(sh)}</span>` : ''}${diffs.map(d => `<span>${d}</span>`).join('')}</div>
+        <div class="ft">${ic('chart-bar', 14)}${p.hikes ? `등반 기록 ${p.hikes} · 평균 별점 ${p.rating}` : '아직 등반 기록이 없어요'}</div>
+        <div class="ring">${ring(s)}<div class="c"><div><b class="num">${s}<small>%</small></b><span>평균 경사</span></div></div></div>
+      </button>`;
+    }).join('');
+    rail.querySelectorAll('.card').forEach(b => b.onclick = () => select(+b.dataset.id, true));
+  }
+  $('rail').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('rail').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  const step = d => { const i = visible.findIndex(p => p.id === state.sel); const n = visible[Math.max(0, Math.min(visible.length - 1, i + d))]; if (n) select(n.id, true); };
+
+  function drawDetail() {
+    const d = $('detail'), p = G.peaks.find(p => p.id === state.sel);
+    markers.forEach(m => m.el.classList.toggle('sel', !!p && m.p.id === p.id));
+    if (!p) { d.hidden = true; syncScene(); return; } d.hidden = false;
+    const rr = R[p.kakao] || {}, cs = p.courses;
+    const c = curCourse(p), gc = groupCourses(p);
+    const e = c ? entry(c, NOW.mo, NOW.min) : null;
+    const diffs = [...new Set(cs.map(x => x.diff))];
+    const renderHTML = rh => {
+      const W = d.clientWidth || 360, iw = Math.min(W * 1.12, (rh + 30) / 330 * 520), scale = iw / 520, ih = 330 * scale, ix = (W - iw) / 2, iy = rh + 6 - ih;
+      const sx = rr.sx != null ? ix + rr.sx * scale : W / 2, sy = rr.sy != null ? iy + rr.sy * scale : rh - 12;
+      const bigX = Math.max(70, Math.min(W - 70, sx));
+      return `${rr.url ? `<img src="${rr.url}" alt="${p.name} 지형 입체 이미지 (실제 비율)" style="width:${iw}px">` : ''}
+        <div class="tx"><div class="eyebrow">${p.area} · ${p.region} · ${p.kind}${p.shape ? ' · ' + p.shape : ''}</div><h2>${p.name}</h2></div>
+        <div class="big" style="left:${bigX}px"><div class="v">${p.elev.toLocaleString()}<sup>m</sup></div></div>
+        <div class="leader" style="left:${sx}px;top:120px;height:${Math.max(0, sy - 124)}px"></div>
+        <div class="pillbar">${diffs.map(x => `<span class="tagp"><span class="d" style="background:${DIFFC[x]}"></span>${x}</span>`).join('')}<span class="tagp">비고 ${p.prom}m</span></div>
+        <div class="meta">${p.hikes ? `<span style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 2px #fff"></span>기록 ${p.hikes} · ★${p.rating}` : `평균 경사 ${rr.slope || '-'}%`}</div>`;
+    };
+    d.innerHTML = `
+      <div class="render glass">${renderHTML(232)}</div>
+      <button class="closeb" id="d-x" aria-label="닫기">${ic('x-mark', 18)}</button>
+      <div class="block">
+        <span class="knob" aria-hidden="true">${ic('arrow-down', 18)}</span>
+        <div class="scroller">
+        ${c ? `
+        <div class="lead">${ic('map', 17)}${c.name}<span class="src">${c.path ? '지도에 경로 표시' : '경로 자료 없음'}</span></div>
+        <div class="stats"><div class="row"><span>${ic('arrows-right-left', 15)}거리</span><b>${c.km}<small>km</small></b></div>
+        <div class="row"><span>${ic('clock', 15)}편도</span><b>${durBig(c.min)}</b></div></div>
+        <div class="row"><span>${ic('flag', 15)}${c.est ? (c.path ? '거리는 실제 탐방로 · 시간은 비고로 추정' : '비고로 추정한 값') : `${c.start} → ${c.end}`}</span></div>
+        <div class="entry"><span class="d" style="background:${ENTRY[e.code][1]}"></span><span><b>${ENTRY[e.code][0]}</b> · ${e.text}</span></div>
+        `
+        : '<div class="lead">등록된 코스가 없어요</div>'}
+        ${p.memo ? `<div class="warn">${ic('exclamation-triangle', 15)}${p.memo}</div>` : ''}
+        </div>
+        ${gc.length > 1 ? `<div class="others">${gc.map(x => `<button data-c="${x.id}" class="${c && x.id === c.id ? 'on' : ''}">${x.name.replace(' 탐방로', '').replace(p.name + ' ', '')}</button>`).join('')}</div>` : ''}
+        <div class="acts">${p.kakao ? `<a href="https://place.map.kakao.com/${p.kakao}" target="_blank" rel="noopener">${ic('arrow-top-right-on-square', 15)}카카오맵</a>` : ''}
+          <button type="button" id="d-log">${ic('pencil-square', 15)}등반 기록</button></div>
+      </div>`;
+    // 화면 높이에 맞추기: 아래 코스 블록 높이를 재고, 남는 높이만큼 위 이미지 영역을 줄인다
+    const sc = d.querySelector('.scroller'), blk = d.querySelector('.block');
+    if (innerWidth > 900) {
+      const band = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--band')) || 0;
+      const avail = innerHeight - d.getBoundingClientRect().top - band - 16, bh = blk.offsetHeight;
+      const rh = Math.round(Math.max(118, Math.min(232, avail - bh)));
+      d.style.setProperty('--rh', rh + 'px'); d.classList.toggle('compact', rh < 200);
+      if (rh !== 232) d.querySelector('.render').innerHTML = renderHTML(rh);
+      const over = rh + bh - avail; sc.style.maxHeight = over > 0 ? Math.max(84, sc.offsetHeight - over) + 'px' : '';
+      const upd = () => sc.classList.toggle('more', sc.scrollHeight - sc.scrollTop - sc.clientHeight > 4); upd(); sc.onscroll = upd;
+    } else { d.style.setProperty('--rh', '180px'); d.querySelector('.render').innerHTML = renderHTML(180); }
+    syncScene();
+    $('d-x').onclick = () => { state.sel = null; drawDetail(); drawRail(); refreshHisto(); };
+    d.querySelectorAll('.others button').forEach(b => b.onclick = () => { state.course = +b.dataset.c; drawDetail(); const m = markers.find(m => m.p.id === state.sel); if (m) frameRoute(m); });
+    $('d-log').onclick = () => goPage(3, { peak: p.id, course: c ? c.id : null });
+  }
+
+  function refreshHisto() {
+    const selp = G.peaks.find(p => p.id === state.sel);
+    $('h-bars').querySelectorAll('i').forEach((b, i) => b.classList.toggle('on', !!selp && Math.min(19, Math.floor(selp.elev / 100)) === i));
+  }
+  function select(id, fly) {
+    state.sel = id; state.course = null; drawRail(); drawDetail(); refreshHisto();
+    const card = $('rail').querySelector(`.card[data-id="${id}"]`); if (card) card.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    const m = markers.find(m => m.p.id === id);
+    if (fly && m) frameRoute(m);
+  }
+  function frameRoute(m) {
+    const p = m.p, c = curCourse(p);
+    let t = new THREE.Vector3(m.v.x, surf(p.lon, p.lat) * VS, m.v.z), dist = p.name === '한라산' ? 2.6 : HALLA.has(p.name) ? 1.3 : .5;
+    if (c && c.path) {
+      const xs = c.path.map(q => q[0]).concat([p.lon]), ys = c.path.map(q => q[1]).concat([p.lat]);
+      const lon = (Math.min(...xs) + Math.max(...xs)) / 2, lat = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const ext = Math.max((Math.max(...xs) - Math.min(...xs)) * 93000, (Math.max(...ys) - Math.min(...ys)) * 111000) / ((LON1 - LON0) * 93000) * WD;
+      t = new THREE.Vector3(wx(lon), surf(lon, lat) * VS, wz(lat)); dist = Math.max(dist * .8, ext * 2.4);
+    }
+    const dir = camera.position.clone().sub(controls.target); dir.y = 0;      // 방향은 유지하되 늘 위에서 비스듬히(약 40°) 내려다보게
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize().multiplyScalar(Math.cos(.7)).setY(Math.sin(.7));
+    if (innerWidth > 900) { const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(); t.add(right.multiplyScalar(-dist * .16)); }
+    go(t.clone(), t.clone().add(dir.multiplyScalar(dist)));
+  }
+  $('pg-prev').onclick = () => step(-1); $('pg-next').onclick = () => step(1);
+
+  const tmp = new THREE.Vector3(); const heroEl = document.querySelector('.hero');
+  function place(el, v, w, h, center) {
+    tmp.copy(v).project(camera);
+    if (tmp.z > 1) { el.style.display = 'none'; return false; }
+    el.style.display = '';
+    el.style.transform = `translate(${(tmp.x + 1) / 2 * w}px, ${(1 - tmp.y) / 2 * h}px) ${center ? 'translate(-50%, -50%)' : 'translate(-50%, -100%)'}`;
+    el.style.zIndex = Math.round((1 - tmp.z) * 100000); return true;
+  }
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    lineMats.forEach(m => m.resolution.set(w, h)); if (state.sel) drawDetail(); }
+  function frame() {
+    if (anim) {
+      const k = Math.min(1, (performance.now() - anim.t0) / 1000), e = 1 - Math.pow(1 - k, 3);
+      controls.target.lerpVectors(anim.from[0], anim.to[0], e); camera.position.lerpVectors(anim.from[1], anim.to[1], e);
+      if (k === 1) anim = null;
+    }
+    controls.update();
+    // 카메라가 산 속으로 들어가지 않게: 발밑 지형보다 항상 위에
+    const clon = LON0 + (camera.position.x / WD + .5) * (LON1 - LON0), clat = LAT0 + (.5 - camera.position.z / DP) * (LAT1 - LAT0);
+    const floor = (Math.max(0, surf(clon, clat)) + 120) * VS;
+    if (camera.position.y < floor) { camera.position.y = floor; if (anim) anim.to[1].y = Math.max(anim.to[1].y, floor); }
+    renderer.render(scene, camera);
+    const w = stage.clientWidth, h = stage.clientHeight, dist = camera.position.distanceTo(controls.target), far = dist > 6.2;
+    const promCut = dist > 4 ? 120 : dist > 2 ? 60 : 0;
+    for (const m of markers) {
+      if (far && !m.el.classList.contains('sel') && !m.solo) { m.el.style.display = 'none'; continue; }
+      if (place(m.el, m.v, w, h)) m.el.classList.toggle('labeled', !m.el.classList.contains('dim') && (m.p.prom >= promCut || m.p.kind === '산'));
+    }
+    for (const c of clusters) { if (far) place(c.el, c.v, w, h, true); else c.el.style.display = 'none'; }
+    for (const t of routeTags) { if (far) t.el.style.display = 'none'; else place(t.el, t.v, w, h, true); }
+    heroEl.classList.toggle('away', !far);
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', resize); resize(); refresh(); frame();
+};
+// Streamlit 컴포넌트로 쓸 때는 데이터가 도착한 뒤 시작(OREUM_WAIT), 단독 미리보기는 바로 시작
+if (!window.OREUM_WAIT) window.__oreumMain();
+</script>
