@@ -53,7 +53,16 @@ button { cursor: pointer; }
 .right { display: flex; justify-content: flex-end; gap: 8px; }
 .roundbtn { height: 44px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
 
-.filters { left: max(20px, env(safe-area-inset-left, 0px)); top: 84px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 420px); }
+.filters { left: 0; top: 78px; display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; max-width: calc(100% - 400px); box-sizing: border-box;
+           overflow-x: auto; overflow-y: hidden; scrollbar-width: none; pointer-events: none;
+           padding: 6px 24px 48px max(20px, env(safe-area-inset-left, 0px)); }  /* 아래 여백: 그림자가 잘리지 않게 */
+.filters > * { pointer-events: auto; }
+/* 필터는 항상 한 줄: 화면이 좁으면 줄바꿈 대신 가로로 밀어서 보고, 오른쪽 끝을 흐리게 */
+.filters::-webkit-scrollbar { display: none; }
+.filters > * { flex-shrink: 0; }
+.filters.ov { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+.filters.ov.end { -webkit-mask-image: none; mask-image: none; }
+@media (max-width: 1600px) { .searchwrap input { width: 118px; } .pill { padding-left: 13px; gap: 4px; } }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; }
 .pill select { appearance: none; border: 0; background: transparent; font-weight: 700; cursor: pointer; }
 .pill .lab { color: var(--muted); font-weight: 500; }
@@ -204,8 +213,7 @@ button { cursor: pointer; }
   :root { --band: 0px; }
   .nav, .band, .credit { display: none; }
   .top { grid-template-columns: 1fr auto; }
-  .filters { max-width: calc(100% - 40px); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; top: 74px; }
-  .filters > * { flex-shrink: 0; }
+  .filters { max-width: 100%; top: 68px; }
   .detail { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: auto; top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
   .detail { --rh: 180px !important; } .render .big, .render .leader, .render .pillbar, .render .meta { display: none; }
   .ctrls { bottom: auto; top: 128px; left: auto; right: 12px; transform: none; }
@@ -322,6 +330,9 @@ window.__oreumMain = function () {
   document.addEventListener('mousedown', e => { if (ddSel && !dd.contains(e.target) && !ddSel.closest('.pill').contains(e.target)) ddClose(); });
   window.addEventListener('resize', ddClose);
   document.querySelector('.filters').addEventListener('scroll', ddClose);
+  const fbar = document.querySelector('.filters');
+  const fFit = () => { fbar.classList.toggle('ov', fbar.scrollWidth > fbar.clientWidth + 1); fbar.classList.toggle('end', fbar.scrollLeft + fbar.clientWidth >= fbar.scrollWidth - 2); };
+  fbar.addEventListener('scroll', fFit, { passive: true }); addEventListener('resize', fFit); fFit(); setTimeout(fFit, 300);
   // 메뉴 이동: Streamlit 안에서는 파이썬으로 신호를 보내 페이지를 바꾸고, 그 밖에서는 링크로 이동
   // 메뉴 선택 표시: 직전 화면 위치에서 '탐색' 위치로 미끄러져 들어오고, 누르면 그 메뉴로 미끄러진 뒤 이동
   const ind = $('nav-ind'), navBtns = document.querySelectorAll('#nav button');
