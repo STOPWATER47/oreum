@@ -1,4 +1,5 @@
 """통계: GROUP BY · JOIN 결과를 숫자 카드와 차트로 (쓰인 SQL 도 함께 보여줌)"""
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -22,7 +23,13 @@ def block(title, sql, chart=None, note=None):
     else:
         if chart:
             x, y = chart
-            st.bar_chart(df, x=x, y=y, color="#111312", height=240)
+            # SQL 의 ORDER BY 순서를 그대로 쓰고(가나다순 재정렬 방지), 항목이 적으면 글자를 눕히지 않음
+            angle = 0 if len(df) <= 6 else -40
+            ch = (alt.Chart(df).mark_bar(color="#111312", cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
+                  .encode(x=alt.X(f"{x}:N", sort=None, axis=alt.Axis(labelAngle=angle, title=None)),
+                          y=alt.Y(f"{y}:Q", title=None), tooltip=[x, y])
+                  .properties(height=240))
+            st.altair_chart(ch, use_container_width=True)
         st.dataframe(df, hide_index=True, use_container_width=True)
     if note:
         st.caption(note)
