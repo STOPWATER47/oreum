@@ -1,4 +1,4 @@
-"""시간 · 계절 · 입산 가능 여부 계산 (DB와 화면에서 같이 사용)"""
+"""시간, 계절, 입산 가능 여부 계산 (DB와 화면에서 같이 사용)"""
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -14,7 +14,7 @@ DIFFICULTY = ["쉬움", "보통", "어려움"]
 # 입산 상태 코드 → (라벨, 색)
 ENTRY = {
     "open":    ("지금 입산 가능", "#1E9E6A"),
-    "tight":   ("입산 가능 · 하산 마감 빠듯", "#D99A00"),
+    "tight":   ("입산 가능, 하산 마감 빠듯", "#D99A00"),
     "before":  ("입산 시작 전", "#8A8F8B"),
     "closed":  ("오늘 입산 마감", "#E0562B"),
     "free":    ("입산 시간 제한 없음", "#3C7DD9"),
@@ -78,16 +78,16 @@ def entry_status(rules, duration_min, month, minute):
     return (코드, 설명, 적용된 규칙)"""
     r = rule_for(rules, month)
     if r is None:
-        return "free", "입산 시간 제한 없음 · 해 지기 전 하산 권장", None
+        return "free", "입산 시간 제한 없음, 해 지기 전 하산 권장", None
     if minute < r["entry_open_min"]:
-        return "before", f"{fmt(r['entry_open_min'])}부터 입산 · 마감 {fmt(r['entry_close_min'])}", r
+        return "before", f"{fmt(r['entry_open_min'])}부터 입산, 마감 {fmt(r['entry_close_min'])}", r
     if minute >= r["entry_close_min"]:
         return "closed", f"{r['season']} 입산 마감 {fmt(r['entry_close_min'])} 지남", r
     left = r["entry_close_min"] - minute
     arrive = minute + duration_min
     if r.get("descent_by_min") is not None and arrive > r["descent_by_min"]:
-        return "tight", f"지금 출발하면 {fmt(arrive)} 도착 · 하산 마감 {fmt(r['descent_by_min'])}보다 늦어요", r
-    return "open", f"입산 마감까지 {fmt_dur(left)} · 지금 출발하면 {fmt(arrive)} 도착", r
+        return "tight", f"지금 출발하면 {fmt(arrive)} 도착, 하산 마감 {fmt(r['descent_by_min'])}보다 늦어요", r
+    return "open", f"입산 마감까지 {fmt_dur(left)}, 지금 출발하면 {fmt(arrive)} 도착", r
 
 
 def estimate_course(prominence_m):

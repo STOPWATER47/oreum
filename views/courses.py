@@ -1,4 +1,4 @@
-"""코스 관리: 봉우리별 코스 + 계절별 입산 규칙 (추가 · 수정 · 삭제)"""
+"""코스 관리: 봉우리별 코스 + 계절별 입산 규칙 (추가, 수정, 삭제)"""
 import pandas as pd
 import streamlit as st
 
@@ -10,12 +10,12 @@ from logic import DIFFICULTY, entry_status, fmt, fmt_dur, now_kst
 
 ui.show_flash()
 db = ui.get_db()
-ui.head("courses · trail_rules 테이블", "코스 관리",
+ui.head("courses, trail_rules 테이블", "코스 관리",
         "봉우리를 고르면 그 코스와 계절별 입산 규칙을 관리할 수 있어요. 한라산 탐방로처럼 입산 마감이 있는 코스는 규칙을 등록해 두면 지도에서 '지금 입산 가능한지'를 계산해요.")
 
 peaks = sorted(q.search_peaks(db, order="name"), key=lambda r: r["name"])
 ids = [p["peak_id"] for p in peaks]
-label = {p["peak_id"]: f'{p["name"]} · {p["region"]} · 해발 {p["elevation_m"]:,}m · 코스 {p["course_count"]}개' for p in peaks}
+label = {p["peak_id"]: f'{p["name"]} ({p["region"]}, 해발 {p["elevation_m"]:,}m, 코스 {p["course_count"]}개)' for p in peaks}
 fid = ui.focus_peak()
 if fid not in ids:                      # 처음 들어오면 코스가 가장 많은 한라산을 보여줌
     fid = next((p["peak_id"] for p in peaks if p["name"] == "한라산"), None)
@@ -76,7 +76,7 @@ def rule_form(key, d=None):
 def confirm_delete(c):
     n = q.course_cascade_counts(db, c["course_id"])
     st.markdown(f"**{c['name']}** 코스를 삭제할까요?")
-    st.html(f'<div class="o-cascade">함께 삭제되는 데이터: 입산 규칙 <b>{n["rules"]}개</b> · 등반 기록 <b>{n["hikes"]}개</b>'
+    st.html(f'<div class="o-cascade">함께 삭제되는 데이터: 입산 규칙 <b>{n["rules"]}개</b>, 등반 기록 <b>{n["hikes"]}개</b>'
             '<br><span class="o-note">되돌릴 수 없어요.</span></div>')
     ok = st.checkbox("함께 지워지는 데이터를 확인했어요", key="del_course_ok")
     with st.container(key="danger-course"):
@@ -108,7 +108,7 @@ for c in courses:
                  "거리(km)": c["distance_km"], "편도": fmt_dur(c["duration_min"]), "난이도": c["difficulty"],
                  "값": "추정" if c["is_estimated"] else "확인", "지도 경로": "있음" if c.get("path") else "없음",
                  "입산 규칙": len(rules.get(c["course_id"], [])), "지금": text, "기록": c["hike_count"]})
-tab_list, tab_add = st.tabs([f"코스 {len(courses)}개 · 수정 · 삭제", "새 코스 추가"])
+tab_list, tab_add = st.tabs([f"코스 {len(courses)}개, 수정과 삭제", "새 코스 추가"])
 
 with tab_list:
     if not courses:
@@ -147,11 +147,11 @@ with tab_list:
 
         # ---------------- 입산 규칙
         st.markdown("#### 계절별 입산 규칙")
-        st.caption("동절기·하절기마다 하나씩 등록할 수 있어요 (UNIQUE: 코스 + 계절). 시각은 24시간 형식으로 입력해요.")
+        st.caption("동절기와 하절기마다 하나씩 등록할 수 있어요 (UNIQUE: 코스 + 계절). 시각은 24시간 형식으로 입력해요.")
         crules = rules.get(sel["course_id"], [])
         for r in crules:
-            with st.expander(f'{r["season"]} · {r["start_month"]}~{r["end_month"]}월 · 입산 {fmt(r["entry_open_min"])}~{fmt(r["entry_close_min"])}'
-                             + (f' · 하산 시작 마감 {fmt(r["descent_by_min"])}' if r["descent_by_min"] is not None else "")):
+            with st.expander(f'{r["season"]} {r["start_month"]}~{r["end_month"]}월, 입산 {fmt(r["entry_open_min"])}~{fmt(r["entry_close_min"])}'
+                             + (f', 하산 시작 마감 {fmt(r["descent_by_min"])}' if r["descent_by_min"] is not None else "")):
                 rf = rule_form(f"rule_{r['rule_id']}", r)
                 if rf:
                     clean, errs = V.rule(rf)
@@ -183,7 +183,7 @@ with tab_list:
                         except DBError as err:
                             st.error(V.friendly_db_error(err))
     elif courses:
-        ui.note("표에서 코스를 고르면 수정·삭제하고 입산 규칙을 관리할 수 있어요.")
+        ui.note("표에서 코스를 고르면 수정하거나 삭제하고 입산 규칙을 관리할 수 있어요.")
 
 with tab_add:
     form = course_form(f"add_course_{pid}")

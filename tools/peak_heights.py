@@ -1,4 +1,4 @@
-"""SRTM 고도 데이터로 오름 정상 높이 · 비고(주변보다 솟은 높이) 계산"""
+"""SRTM 고도 데이터로 오름 정상 높이와 비고(주변보다 솟은 높이) 계산"""
 import sys, math
 import numpy as np
 HGT, SRC = sys.argv[1], sys.argv[2]

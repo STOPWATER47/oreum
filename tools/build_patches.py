@@ -1,6 +1,6 @@
 """봉우리 주변 고해상도 지형 조각 만들기 (NASA SRTM 1초 ≈ 30m 격자)
 섬 전체 지형은 약 100m 격자라 오름 모양이 뭉개지므로, 봉우리를 고르면 이 조각으로 바꿔 그린다.
-출력: static/terrain/patches.bin (봉우리마다 N×N 바이트), static/terrain/patches.json (순서·최저·간격)
+출력: static/terrain/patches.bin (봉우리마다 N×N 바이트), static/terrain/patches.json (순서, 최저, 간격)
 """
 import csv
 import json

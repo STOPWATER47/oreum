@@ -1,4 +1,4 @@
-"""등반 기록: 남기기 · 찾아보기 · 수정 · 삭제"""
+"""등반 기록: 남기기, 찾아보기, 수정, 삭제"""
 from datetime import date
 
 import pandas as pd
@@ -18,7 +18,7 @@ ui.head("hikes 테이블", "등반 기록",
 peaks = sorted(q.search_peaks(db, order="name"), key=lambda r: r["name"])
 peaks = [p for p in peaks if p["course_count"]]           # 코스가 있는 봉우리만 기록 가능
 pids = [p["peak_id"] for p in peaks]
-plabel = {p["peak_id"]: f'{p["name"]} · {p["region"]}' for p in peaks}
+plabel = {p["peak_id"]: f'{p["name"]} ({p["region"]})' for p in peaks}
 today = now_kst().date()
 STARS = {i: "★" * i + "☆" * (5 - i) for i in range(1, 6)}
 
@@ -57,7 +57,7 @@ def save(fn, form, ok_msg):
 
 @st.dialog("기록 삭제")
 def confirm_delete(h):
-    st.markdown(f"**{h['hiked_on']} · {h['nickname']}** 님의 **{h['peak_name']} {h['course_name']}** 기록을 삭제할까요?")
+    st.markdown(f"**{h['hiked_on']} {h['nickname']}** 님의 **{h['peak_name']} {h['course_name']}** 기록을 삭제할까요?")
     st.caption("삭제하면 되돌릴 수 없어요.")
     with st.container(key="danger-hike"):
         b1, b2 = st.columns(2)
@@ -69,7 +69,7 @@ def confirm_delete(h):
         st.rerun()
 
 
-tab_add, tab_list = st.tabs(["기록 남기기", "기록 찾아보기 · 수정 · 삭제"])
+tab_add, tab_list = st.tabs(["기록 남기기", "기록 찾아보기, 수정, 삭제"])
 
 with tab_add:
     fid = ui.focus_peak()
@@ -80,7 +80,7 @@ with tab_add:
             st.session_state["focus_peak"] = pid
         cs = q.courses(db, pid)
         cids = [c["course_id"] for c in cs]
-        clabel = {c["course_id"]: f'{c["name"]} · 편도 {fmt_dur(c["duration_min"])} · {c["difficulty"]}' for c in cs}
+        clabel = {c["course_id"]: f'{c["name"]} (편도 {fmt_dur(c["duration_min"])}, {c["difficulty"]})' for c in cs}
         start = {"course_id": st.session_state.get("focus_course")}
         with st.form(f"add_hike_{pid}", border=False):
             form = hike_fields(f"add_{pid}", start, cids, clabel)
@@ -96,7 +96,7 @@ with tab_list:
     fp = f1.selectbox("봉우리", [None] + pids, format_func=lambda i: "전체 봉우리" if i is None else plabel[i], key="hike_filter_peak")
     fn = f2.text_input("닉네임", placeholder="닉네임으로 찾기", key="hike_filter_nick")
     hs = q.search_hikes(db, peak_id=fp, nickname=fn.strip() or None)
-    st.caption(f"기록 {len(hs)}건 · '샘플'은 예시로 넣어 둔 기록이에요.")
+    st.caption(f"기록 {len(hs)}건. '샘플'은 예시로 넣어 둔 기록이에요.")
     if hs:
         df = pd.DataFrame([{"날짜": h["hiked_on"], "닉네임": h["nickname"], "봉우리": h["peak_name"], "코스": h["course_name"],
                             "걸린 시간": fmt_dur(h["duration_min"]) if h["duration_min"] else "-",
@@ -108,12 +108,12 @@ with tab_list:
             h = hs[picked[0]]
             st.divider()
             a1, a2 = st.columns([3, 1], vertical_alignment="bottom")
-            a1.subheader(f"{h['peak_name']} · {h['nickname']}")
+            a1.subheader(f"{h['peak_name']}, {h['nickname']}")
             if a2.button("이 기록 삭제", key=f"del_hike_{h['hike_id']}", use_container_width=True):
                 confirm_delete(h)
             cs = q.courses(db, h["peak_id"])
             cids = [c["course_id"] for c in cs]
-            clabel = {c["course_id"]: f'{c["name"]} · 편도 {fmt_dur(c["duration_min"])}' for c in cs}
+            clabel = {c["course_id"]: f'{c["name"]} (편도 {fmt_dur(c["duration_min"])})' for c in cs}
             with st.form(f"edit_hike_{h['hike_id']}", border=False):
                 form = hike_fields(f"edit_{h['hike_id']}", h, cids, clabel)
                 if st.form_submit_button("변경 내용 저장", type="primary"):

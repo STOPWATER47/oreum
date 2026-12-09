@@ -1,11 +1,11 @@
 """입력값 검사 (화면에서 저장하기 전에 한 번 더 확인)
-DB 에도 CHECK · UNIQUE · FK 제약이 있지만, 사용자가 알아보기 쉬운 한국어 메시지를 먼저 보여주기 위해 사용한다.
+DB 에도 CHECK, UNIQUE, FK 제약이 있지만, 사용자가 알아보기 쉬운 한국어 메시지를 먼저 보여주기 위해 사용한다.
 각 함수는 (정리된 값 dict, 오류 메시지 list) 를 돌려준다."""
 from datetime import date
 
 from logic import DIFFICULTY, parse_hhmm
 
-# 제주도 본섬 + 우도·비양도·가파도·마라도가 들어가는 범위
+# 제주도 본섬 + 우도, 비양도, 가파도, 마라도가 들어가는 범위
 LAT_RANGE = (33.10, 33.60)
 LON_RANGE = (126.10, 127.00)
 KINDS = ["오름", "산"]

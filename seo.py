@@ -1,6 +1,6 @@
-"""OG 메타태그 · 파비콘 · 페이지 제목을 Streamlit 기본 index.html 에 넣는다.
+"""OG 메타태그, 파비콘, 페이지 제목을 Streamlit 기본 index.html 에 넣는다.
 
-Streamlit 은 <head> 를 직접 바꾸는 기능이 없어서, 카카오톡·슬랙 같은 링크 미리보기 봇이
+Streamlit 은 <head> 를 직접 바꾸는 기능이 없어서, 카카오톡이나 슬랙 같은 링크 미리보기 봇이
 읽을 수 있도록 설치된 streamlit 패키지의 static/index.html 에 메타태그를 한 번 삽입한다.
 (이미 들어가 있으면 다시 넣지 않음, 실패해도 앱 동작에는 영향 없음)
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 MARK = "<!-- oreum-seo -->"
 TITLE = "OREUM: 제주 오름 3D 지도"
-DESC = "제주 오름 150곳을 실제 지형 3D 지도로. 공식 해발·비고, 탐방로 경로, 한라산 코스별 입산 마감 시간을 한눈에 확인해요."
+DESC = "제주 오름 150곳을 실제 지형 3D 지도로. 공식 해발과 비고, 탐방로 경로, 한라산 코스별 입산 마감 시간을 한눈에 확인해요."
 
 
 def _app_url(secrets):

@@ -1,5 +1,5 @@
 """3D 탐색 화면(components/explore.html)에 DB 데이터를 넣어 완성된 HTML 을 만든다.
-- inline=True : 폰트·지형을 파일 안에 넣음 (미리보기/단독 실행용)
+- inline=True : 폰트와 지형을 파일 안에 넣음 (미리보기/단독 실행용)
 - inline=False: /app/static/ 경로로 불러옴 (Streamlit 앱 안에서 사용)
 """
 import base64
@@ -122,7 +122,7 @@ window.OREUM_WAIT = true;
 
 
 def build_component():
-    """components/_explore/index.html 생성: 화면 틀 + 지형·아이콘(고정 자료)만 넣고,
+    """components/_explore/index.html 생성: 화면 틀과 지형, 아이콘(고정 자료)만 넣고,
     봉우리 데이터는 실행 중에 파이썬이 args 로 보낸다 (DB 를 고치면 다음 화면에 바로 반영)."""
     from icons import _raw
     meta = json.loads((STATIC / "terrain" / "meta.json").read_text(encoding="utf-8"))

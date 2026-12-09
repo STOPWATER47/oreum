@@ -3,7 +3,7 @@
 --  시각은 "자정 기준 분(minute)" 정수로 저장 (예: 11:30 → 690)
 -- =========================================================
 
--- 1) 지역 (읍·면·동 + 권역)
+-- 1) 지역 (읍·면·동과 권역)
 CREATE TABLE IF NOT EXISTS regions (
     region_id INTEGER PRIMARY KEY AUTOINCREMENT,
     city      TEXT NOT NULL CHECK (city IN ('제주시', '서귀포시')),
@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS regions (
     area      TEXT NOT NULL CHECK (area IN ('동부', '서부', '남부', '북부'))
 );
 
--- 2) 봉우리 (오름 · 산)        지역 1:N 봉우리
+-- 2) 봉우리 (오름과 산)        지역 1:N 봉우리
 CREATE TABLE IF NOT EXISTS peaks (
     peak_id        INTEGER PRIMARY KEY AUTOINCREMENT,
     name           TEXT    NOT NULL CHECK (length(name) BETWEEN 1 AND 30),
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS peaks (
     longitude      REAL    NOT NULL CHECK (longitude BETWEEN 126.0 AND 127.0),
     elevation_m    INTEGER NOT NULL CHECK (elevation_m BETWEEN 0 AND 2000),   -- 해발 높이
     prominence_m   INTEGER NOT NULL CHECK (prominence_m BETWEEN 0 AND 2000),  -- 비고 (주변보다 솟은 높이)
-    shape          TEXT,                                                       -- 분화구 형태 (말굽형·원형·원추형·복합형)
+    shape          TEXT,                                                       -- 분화구 형태 (말굽형, 원형, 원추형, 복합형)
     height_source  TEXT,                                                       -- 높이 출처 (오름현황 / 공식 / SRTM)
     address        TEXT,
     kakao_place_id TEXT    UNIQUE,

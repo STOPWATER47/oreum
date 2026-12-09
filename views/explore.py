@@ -13,7 +13,7 @@ def map_data(version):
 
 
 def handle(value):
-    """지도 안의 메뉴·'등반 기록' 버튼 신호 (주소 이동이 막힌 환경에서 쓰는 예비 경로)"""
+    """지도 안의 메뉴와 '등반 기록' 버튼 신호 (주소 이동이 막힌 환경에서 쓰는 예비 경로)"""
     if not value or value.get("nonce") == st.session_state.get("explore_nonce"):
         return
     st.session_state["explore_nonce"] = value.get("nonce")

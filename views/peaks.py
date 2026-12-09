@@ -1,4 +1,4 @@
-"""봉우리 관리: 검색 · 추가 · 수정 · 삭제 (+ 지역 관리)"""
+"""봉우리 관리: 검색, 추가, 수정, 삭제와 지역 관리"""
 import pandas as pd
 import streamlit as st
 
@@ -10,11 +10,11 @@ from logic import DIFFICULTY
 
 ui.show_flash()
 db = ui.get_db()
-ui.head("peaks · regions 테이블", "봉우리 관리",
-        "오름과 산을 조건으로 찾고, 새로 추가하거나 고치고 지울 수 있어요. 봉우리를 지우면 그 코스·입산 규칙·등반 기록도 함께 지워져요.")
+ui.head("peaks, regions 테이블", "봉우리 관리",
+        "오름과 산을 조건으로 찾고, 새로 추가하거나 고치고 지울 수 있어요. 봉우리를 지우면 그 코스와 입산 규칙, 등반 기록도 함께 지워져요.")
 
 regions = q.regions(db)
-REGION_LABEL = {r["region_id"]: f'{r["name"]} · {r["city"]} {r["area"]}' for r in regions}
+REGION_LABEL = {r["region_id"]: f'{r["name"]} ({r["city"]} {r["area"]})' for r in regions}
 SHAPES = ["", "원형", "원추형", "말굽형", "복합형", "기타"]
 
 
@@ -70,8 +70,8 @@ def peak_form(key, d=None, with_course=False):
 def confirm_delete(p):
     c = q.cascade_counts(db, p["peak_id"])
     st.markdown(f"**{p['name']}** ({p['region']}, 해발 {p['elevation_m']:,}m) 을(를) 삭제할까요?")
-    st.html(f'<div class="o-cascade">함께 삭제되는 데이터: 코스 <b>{c["courses"]}개</b> · 입산 규칙 <b>{c["rules"]}개</b>'
-            f' · 등반 기록 <b>{c["hikes"]}개</b><br><span class="o-note">ON DELETE CASCADE 로 연결된 행이 같이 지워지고, 되돌릴 수 없어요.</span></div>')
+    st.html(f'<div class="o-cascade">함께 삭제되는 데이터: 코스 <b>{c["courses"]}개</b>, 입산 규칙 <b>{c["rules"]}개</b>'
+            f', 등반 기록 <b>{c["hikes"]}개</b><br><span class="o-note">ON DELETE CASCADE 로 연결된 행이 같이 지워지고, 되돌릴 수 없어요.</span></div>')
     ok = st.checkbox("함께 지워지는 데이터를 확인했어요")
     with st.container(key="danger-peak"):
         b1, b2 = st.columns(2)
@@ -88,12 +88,12 @@ def confirm_delete(p):
         st.rerun()
 
 
-tab_list, tab_add, tab_region = st.tabs(["검색 · 수정 · 삭제", "새 봉우리 추가", "지역 관리"])
+tab_list, tab_add, tab_region = st.tabs(["검색, 수정, 삭제", "새 봉우리 추가", "지역 관리"])
 
 # ------------------------------------------------------------------ 검색
 with tab_list:
     f1, f2, f3, f4 = st.columns([2.2, 1.4, 1.2, 1.4])
-    keyword = f1.text_input("검색", placeholder="이름 · 주소 · 지역", label_visibility="collapsed")
+    keyword = f1.text_input("검색", placeholder="이름, 주소, 지역", label_visibility="collapsed")
     areas = f2.multiselect("권역", V.AREAS, placeholder="권역 전체", label_visibility="collapsed")
     kinds = f3.multiselect("종류", V.KINDS, placeholder="종류 전체", label_visibility="collapsed")
     order = f4.selectbox("정렬", ["elevation", "prominence", "name"], label_visibility="collapsed",
@@ -105,7 +105,7 @@ with tab_list:
 
     rows = q.search_peaks(db, areas=areas, kinds=kinds, elev_range=elev if elev != (0, 2000) else None,
                           difficulties=diffs, keyword=keyword.strip() or None, max_duration=max_dur, order=order)
-    st.caption(f"조건에 맞는 봉우리 {len(rows)}곳 · 표에서 한 줄을 누르면 아래에서 수정·삭제할 수 있어요.")
+    st.caption(f"조건에 맞는 봉우리 {len(rows)}곳. 표에서 한 줄을 누르면 아래에서 수정하거나 삭제할 수 있어요.")
     df = pd.DataFrame([{
         "이름": r["name"], "종류": r["kind"], "권역": r["area"], "지역": r["region"],
         "해발(m)": r["elevation_m"], "비고(m)": r["prominence_m"], "형태": r["shape"] or "",
@@ -127,7 +127,7 @@ with tab_list:
         st.divider()
         h1, h2 = st.columns([3, 1], vertical_alignment="bottom")
         h1.subheader(f"{sel['name']}")
-        tags = [sel["kind"], f"{sel['area']} · {sel['region']}", f"해발 {sel['elevation_m']:,}m", f"비고 {sel['prominence_m']}m"]
+        tags = [sel["kind"], f"{sel['area']} {sel['region']}", f"해발 {sel['elevation_m']:,}m", f"비고 {sel['prominence_m']}m"]
         if sel.get("shape"):
             tags.append(sel["shape"])
         h1.html("".join(f'<span class="o-tag{" ink" if i == 0 else ""}">{ui.esc(t)}</span>' for i, t in enumerate(tags)))

@@ -168,7 +168,7 @@ def ensure_schema(db):
 
 
 def migrate(db):
-    """예전 버전으로 만든 DB 에 새 열(형태·높이 출처·경로)을 추가하고 채운다. 이미 있으면 아무것도 안 함."""
+    """예전 버전으로 만든 DB 에 새 열(형태, 높이 출처, 경로)을 추가하고 채운다. 이미 있으면 아무것도 안 함."""
     import json
     cols = {r["name"] for r in db.query("PRAGMA table_info(peaks)")}
     ccols = {r["name"] for r in db.query("PRAGMA table_info(courses)")}

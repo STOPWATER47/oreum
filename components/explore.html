@@ -233,7 +233,7 @@ button { cursor: pointer; }
 </div>
 
 <div class="z filters">
-  <label class="searchwrap"><span id="ic-search"></span><input id="f-q" type="search" placeholder="오름 이름 · 지역"></label>
+  <label class="searchwrap"><span id="ic-search"></span><input id="f-q" type="search" placeholder="오름 이름이나 지역"></label>
   <label class="pill glass"><span class="lab">권역</span><select id="f-area"><option value="">전체</option></select><span class="cv"></span></label>
   <label class="pill glass"><span class="lab">종류</span><select id="f-kind"><option value="">전체</option><option>오름</option><option>산</option></select><span class="cv"></span></label>
   <label class="pill glass"><span class="lab">해발</span><select id="f-elev">
@@ -256,7 +256,7 @@ button { cursor: pointer; }
   <button id="c-in" aria-label="확대"></button><button id="c-out" aria-label="축소"></button><button id="c-reset" aria-label="처음 시점으로"></button>
 
 </div>
-<div class="z credit">해발·비고·형태 제주특별자치도 오름 현황(2024.3.31) · 지형 NASA SRTM 30m · 탐방로 © OpenStreetMap 기여자 · 위치 카카오맵 · 경계 통계청 SGIS · 지형 높이는 2.5배 강조 · 나무는 고도·경사로 그린 장식</div>
+<div class="z credit">출처: 해발, 비고, 형태는 제주특별자치도 오름 현황(2024.3.31), 지형은 NASA SRTM 30m, 탐방로는 © OpenStreetMap 기여자, 위치는 카카오맵, 경계는 통계청 SGIS. 지형 높이는 2.5배 강조했고, 나무는 고도와 경사로 그린 장식이에요.</div>
 
 <section class="z band" aria-label="봉우리 목록">
   <div class="bar" id="sorts"></div>
@@ -282,19 +282,19 @@ window.__oreumMain = function () {
   const dur = m => { const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h}시간 ${r}분` : h ? `${h}시간` : `${r}분`; };
   const durBig = m => { const h = Math.floor(m / 60), r = m % 60; return (h ? `${h}<small>시간</small>` : '') + (r || !h ? `${r}<small>분</small>` : ''); };
   const DIFFC = { '쉬움': 'var(--ok)', '보통': 'var(--tight)', '어려움': 'var(--closed)' };
-  const ENTRY = { open: ['지금 입산 가능','var(--ok)'], tight: ['입산 가능 · 하산 빠듯','var(--tight)'], before: ['입산 시작 전','var(--before)'],
+  const ENTRY = { open: ['지금 입산 가능','var(--ok)'], tight: ['입산 가능, 하산 빠듯','var(--tight)'], before: ['입산 시작 전','var(--before)'],
                   closed: ['오늘 입산 마감','var(--closed)'], free: ['시간 제한 없음','var(--free)'] };
   const R = G.renders || {};
 
   function inSeason(r, mo) { return r.sm <= r.em ? (r.sm <= mo && mo <= r.em) : (mo >= r.sm || mo <= r.em); }
   function entry(c, mo, m) {
     const r = (c.rules || []).find(r => inSeason(r, mo));
-    if (!r) return { code: 'free', text: '입산 시간 제한 없음 · 해 지기 전 하산 권장' };
-    if (m < r.open) return { code: 'before', text: `${fmt(r.open)}부터 입산 · ${r.season} 마감 ${fmt(r.close)}` };
+    if (!r) return { code: 'free', text: '입산 시간 제한 없음, 해 지기 전 하산 권장' };
+    if (m < r.open) return { code: 'before', text: `${fmt(r.open)}부터 입산, ${r.season} 마감 ${fmt(r.close)}` };
     if (m >= r.close) return { code: 'closed', text: `${r.season} 입산 마감 ${fmt(r.close)} 지남` };
     const arrive = m + c.min;
-    if (r.descent != null && arrive > r.descent) return { code: 'tight', text: `지금 출발하면 ${fmt(arrive)} 도착 · 하산 마감 ${fmt(r.descent)}` };
-    return { code: 'open', text: `마감까지 ${dur(r.close - m)} · 지금 출발하면 ${fmt(arrive)} 도착` };
+    if (r.descent != null && arrive > r.descent) return { code: 'tight', text: `지금 출발하면 ${fmt(arrive)} 도착, 하산 마감 ${fmt(r.descent)}` };
+    return { code: 'open', text: `마감까지 ${dur(r.close - m)}, 지금 출발하면 ${fmt(arrive)} 도착` };
   }
 
   const kst = new Date(Date.now() + (9 * 60 + new Date().getTimezoneOffset()) * 60000);
@@ -452,7 +452,7 @@ window.__oreumMain = function () {
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; ground.receiveShadow = true; scene.add(ground);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f86, .8));
 
-  // ---- 나무 (장식용, 위치는 고도·경사로 추정: 한라산 숲띠 350~1450m, 오름 비탈, 들판의 방풍림)
+  // ---- 나무 (장식용, 위치는 고도와 경사로 추정: 한라산 숲띠 350~1450m, 오름 비탈, 들판의 방풍림)
   const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
   const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
     const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
@@ -647,7 +647,7 @@ window.__oreumMain = function () {
     });
     const bins = Array(20).fill(0); visible.forEach(p => bins[Math.min(19, Math.floor(p.elev / 100))]++);
     const mx = Math.max(1, ...bins);
-    $('h-bars').innerHTML = bins.map((n, i) => `<i style="height:${n / mx * 100}%" title="${i * 100}–${i * 100 + 99}m · ${n}곳"></i>`).join('');
+    $('h-bars').innerHTML = bins.map((n, i) => `<i style="height:${n / mx * 100}%" title="${i * 100}–${i * 100 + 99}m, ${n}곳"></i>`).join('');
     $('h-sum').textContent = `${visible.length}곳`;
     if (state.sel && !ids.has(state.sel)) state.sel = visible[0] ? visible[0].id : null;
     drawRail(); drawDetail(); refreshHisto();
@@ -669,9 +669,9 @@ window.__oreumMain = function () {
       const diffs = [...new Set(p.courses.map(c => c.diff))];
       return `<button class="card${p.id === state.sel ? ' sel' : ''}" data-id="${p.id}">
         ${img ? `<img class="thumb" src="${img}" alt="" loading="lazy">` : ''}
-        <div class="hd"><span class="ico">${p.kind === '산' ? 'MT' : 'OR'}</span><div><div class="nm">${p.name}</div><div class="rg">${p.area} · ${p.region}</div></div></div>
+        <div class="hd"><span class="ico">${p.kind === '산' ? 'MT' : 'OR'}</span><div><div class="nm">${p.name}</div><div class="rg">${p.area} ${p.region}</div></div></div>
         <div class="tags"><span class="num">${p.elev.toLocaleString()} m</span><span>비고 ${p.prom}m</span>${sh < 9999 ? `<span>편도 ${dur(sh)}</span>` : ''}${diffs.map(d => `<span>${d}</span>`).join('')}</div>
-        <div class="ft">${ic('chart-bar', 14)}${p.hikes ? `등반 기록 ${p.hikes} · 평균 별점 ${p.rating}` : '아직 등반 기록이 없어요'}</div>
+        <div class="ft">${ic('chart-bar', 14)}${p.hikes ? `등반 기록 ${p.hikes}건, 평균 별점 ${p.rating}` : '아직 등반 기록이 없어요'}</div>
         <div class="ring">${ring(s)}<div class="c"><div><b class="num">${s}<small>%</small></b><span>평균 경사</span></div></div></div>
       </button>`;
     }).join('');
@@ -693,11 +693,11 @@ window.__oreumMain = function () {
       const sx = rr.sx != null ? ix + rr.sx * scale : W / 2, sy = rr.sy != null ? iy + rr.sy * scale : rh - 12;
       const bigX = Math.max(70, Math.min(W - 70, sx));
       return `${rr.url ? `<img src="${rr.url}" alt="${p.name} 지형 입체 이미지 (실제 비율)" style="width:${iw}px">` : ''}
-        <div class="tx"><div class="eyebrow">${p.area} · ${p.region} · ${p.kind}${p.shape ? ' · ' + p.shape : ''}</div><h2>${p.name}</h2></div>
+        <div class="tx"><div class="eyebrow">${p.area} ${p.region}, ${p.kind}${p.shape ? ', ' + p.shape : ''}</div><h2>${p.name}</h2></div>
         <div class="big" style="left:${bigX}px"><div class="v">${p.elev.toLocaleString()}<sup>m</sup></div></div>
         <div class="leader" style="left:${sx}px;top:120px;height:${Math.max(0, sy - 124)}px"></div>
         <div class="pillbar">${diffs.map(x => `<span class="tagp"><span class="d" style="background:${DIFFC[x]}"></span>${x}</span>`).join('')}<span class="tagp">비고 ${p.prom}m</span></div>
-        <div class="meta">${p.hikes ? `<span style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 2px #fff"></span>기록 ${p.hikes} · ★${p.rating}` : `평균 경사 ${rr.slope || '-'}%`}</div>`;
+        <div class="meta">${p.hikes ? `<span style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 2px #fff"></span>기록 ${p.hikes}건, ★${p.rating}` : `평균 경사 ${rr.slope || '-'}%`}</div>`;
     };
     d.innerHTML = `
       <div class="render glass">${renderHTML(232)}</div>
@@ -709,8 +709,8 @@ window.__oreumMain = function () {
         <div class="lead">${ic('map', 17)}${c.name}<span class="src">${c.path ? '지도에 경로 표시' : '경로 자료 없음'}</span></div>
         <div class="stats"><div class="row"><span>${ic('arrows-right-left', 15)}거리</span><b>${c.km}<small>km</small></b></div>
         <div class="row"><span>${ic('clock', 15)}편도</span><b>${durBig(c.min)}</b></div></div>
-        <div class="row"><span>${ic('flag', 15)}${c.est ? (c.path ? '거리는 실제 탐방로 · 시간은 비고로 추정' : '비고로 추정한 값') : `${c.start} → ${c.end}`}</span></div>
-        <div class="entry"><span class="d" style="background:${ENTRY[e.code][1]}"></span><span><b>${ENTRY[e.code][0]}</b> · ${e.text}</span></div>
+        <div class="row"><span>${ic('flag', 15)}${c.est ? (c.path ? '거리는 실제 탐방로, 시간은 비고로 추정' : '비고로 추정한 값') : `${c.start} → ${c.end}`}</span></div>
+        <div class="entry"><span class="d" style="background:${ENTRY[e.code][1]}"></span><span><b>${ENTRY[e.code][0]}</b>, ${e.text}</span></div>
         `
         : '<div class="lead">등록된 코스가 없어요</div>'}
         ${p.memo ? `<div class="warn">${ic('exclamation-triangle', 15)}${p.memo}</div>` : ''}

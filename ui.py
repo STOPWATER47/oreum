@@ -44,7 +44,7 @@ CSS = """
 [data-testid="stMainBlockContainer"] { padding: 18px 28px 64px; max-width: 1280px; }
 h1, h2, h3 { letter-spacing: -.02em; }
 
-/* 위쪽 메뉴: 3D 지도 화면과 같은 자리·크기 (가운데 640px, 버튼 5칸 같은 폭) */
+/* 위쪽 메뉴: 3D 지도 화면과 같은 자리와 크기 (가운데 640px, 버튼 5칸 같은 폭) */
 .st-key-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 99; padding: 18px 20px 16px;
                  background: linear-gradient(var(--paper) 72%, rgba(230,231,227,0)); }
 .st-key-topbar [data-testid="stHorizontalBlock"] { display: grid !important; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
@@ -90,7 +90,7 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .o-head h1 { font-family: var(--display); font-stretch: 112%; font-size: clamp(30px, 4vw, 44px); font-weight: 800; line-height: 1.05; margin: 4px 0 8px; padding: 0; }
 .o-head p { margin: 0; color: #3B403C; font-size: 15.5px; max-width: 760px; }
 
-/* 카드 · 버튼 */
+/* 카드, 버튼 */
 [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) { border-radius: 22px; }
 .stButton button, .stFormSubmitButton button, .stDownloadButton button, [data-testid="stPageLink"] a { border-radius: 999px !important; }
 .stButton button[kind="primary"], .stFormSubmitButton button[kind="primaryFormSubmit"] {
@@ -111,7 +111,7 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .stTabs [aria-selected="true"] p { color: var(--lime) !important; }
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"], .stTabs .react-aria-SelectionIndicator { display: none !important; }  /* 선택 탭 아래 검은 밑줄 숨김 */
 
-/* 숫자 카드 · 태그 */
+/* 숫자 카드, 태그 */
 .o-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 4px 0 18px; }
 .o-kpi { background: #111312; color: #E9ECE8; border-radius: 22px; padding: 16px 18px; }
 .o-kpi .l { font-size: 12.5px; font-weight: 600; color: #8A918B; }
@@ -151,7 +151,7 @@ def setup(explore=False):
 
 
 def topbar(active):
-    """위쪽 메뉴: 로고 · 페이지 버튼(검은 알약이 직전 메뉴에서 미끄러져 옴)"""
+    """위쪽 메뉴: 로고와 페이지 버튼(검은 알약이 직전 메뉴에서 미끄러져 옴)"""
     idx = next((i for i, (_, label) in enumerate(PAGES) if label == active), 0)
     prev = st.session_state.get("_nav_prev", idx)
     st.session_state["_nav_prev"] = idx

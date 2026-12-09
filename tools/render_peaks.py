@@ -1,4 +1,4 @@
-"""봉우리별 3D 입체 이미지(세로 2.5배 강조, 지도와 동일)(투명 PNG) 렌더링 — SRTM 고도 패치 + three.js(헤드리스)
+"""봉우리별 3D 입체 이미지(세로 2.5배 강조, 지도와 동일)(투명 PNG) 렌더링: SRTM 고도 패치와 three.js(헤드리스) 사용
 출력: static/peaks/<kakao_id>.png, data/peak_renders.json (정상 픽셀 위치, 평균 경사)"""
 import sys, json, base64, io, asyncio, csv, math
 import numpy as np
