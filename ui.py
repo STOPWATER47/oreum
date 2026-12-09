@@ -129,8 +129,7 @@ h1, h2, h3 { letter-spacing: -.02em; }
   .o-brand { display: none; }
   .o-clock { display: none; }
 }
-</style>
-/* 삭제 확인 창: 휴대폰 알림처럼 작은 카드, 가운데 문장, 아래 두 버튼(취소 | 삭제) */
+/* 삭제 확인 창: 휴대폰 알림처럼 작은 카드, 가운데 문장, 아래 두 버튼(취소와 삭제) */
 [data-testid="stDialog"]:has([class*="st-key-alert"]) { align-items: center !important; }
 [data-testid="stDialog"] > div:has([class*="st-key-alert"]) { width: 300px !important; max-width: 86vw !important; border-radius: 16px !important;
   overflow: hidden; margin: 0 auto !important; background: rgba(250, 250, 248, .97) !important; }
@@ -150,6 +149,7 @@ section[role="dialog"]:has([class*="st-key-alert"]) > div { padding: 22px 20px 0
   width: 100%; font-size: 16px; color: #111312 !important; box-shadow: none !important; }
 [class*="st-key-alert"] .stButton button:hover { background: rgba(17, 19, 18, .05) !important; }
 [class*="st-key-alert"] [data-testid="stHorizontalBlock"] > div:last-child .stButton button { color: #E5484D !important; font-weight: 600; }
+</style>
 """
 
 EXPLORE_CSS = """

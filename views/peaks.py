@@ -86,6 +86,25 @@ def confirm_delete(p):
             st.rerun()
 
 
+@st.dialog("지역 삭제")
+def confirm_delete_region(r):
+    with st.container(key="alert-region"):
+        detail = (f"봉우리 {r['peak_count']}곳이 이 지역에 있어서, DB가 삭제를 막을 거예요 (RESTRICT)." if r["peak_count"]
+                  else "삭제하면 되돌릴 수 없어요.")
+        ui.alert_text(f"{r['name']}{ui.obj(r['name'])} 삭제할까요?", detail)
+        b1, b2 = st.columns(2)
+        if b1.button("취소", key="alert_region_cancel", use_container_width=True):
+            st.rerun()
+        if b2.button("삭제", key="alert_region_ok", use_container_width=True):
+            try:
+                q.delete_region(db, r["region_id"])
+            except DBError as err:
+                st.error(V.friendly_db_error(err) + " 이 지역의 봉우리를 먼저 다른 지역으로 옮기거나 지워 주세요.")
+                return
+            ui.flash(f"지역 {r['name']}{ui.obj(r['name'])} 삭제했어요.")
+            st.rerun()
+
+
 tab_list, tab_add, tab_region = st.tabs(["검색, 수정, 삭제", "새 봉우리 추가", "지역 관리"])
 
 # ------------------------------------------------------------------ 검색
@@ -168,7 +187,7 @@ with tab_add:
             try:
                 new_id = q.insert_peak(db, clean, ccourse)     # 봉우리 + 첫 코스를 한 트랜잭션으로
                 st.session_state["focus_peak"] = new_id
-                ui.flash(f"'{clean['name']}'을(를) 추가했어요." + (" 첫 코스도 함께 저장했어요." if ccourse else ""))
+                ui.flash(f"{clean['name']}{ui.obj(clean['name'])} 추가했어요." + (" 첫 코스도 함께 저장했어요." if ccourse else ""))
                 st.rerun()
             except DBError as err:
                 st.error(V.friendly_db_error(err))
@@ -194,18 +213,13 @@ with tab_region:
                 else:
                     try:
                         q.insert_region(db, clean["city"], clean["name"], clean["area"])
-                        ui.flash(f"지역 '{clean['name']}'을(를) 추가했어요.")
+                        ui.flash(f"지역 {clean['name']}{ui.obj(clean['name'])} 추가했어요.")
                         st.rerun()
                     except DBError as err:
                         st.error(V.friendly_db_error(err))
     with r2:
         st.markdown("**지역 삭제**")
-        rid = st.selectbox("삭제할 지역", [r["region_id"] for r in regs], index=None, placeholder="골라 주세요",
+        rid = st.selectbox("삭제할 지역", [r["region_id"] for r in regs], index=None, placeholder="예: 우도면",
                            format_func=lambda i: next(f'{r["name"]} (봉우리 {r["peak_count"]}곳)' for r in regs if r["region_id"] == i))
         if rid and st.button("이 지역 삭제", key="del_region"):
-            try:
-                q.delete_region(db, rid)
-                ui.flash("지역을 삭제했어요.")
-                st.rerun()
-            except DBError as err:
-                st.error(V.friendly_db_error(err) + " 이 지역의 봉우리를 먼저 다른 지역으로 옮기거나 지워 주세요.")
+            confirm_delete_region(next(r for r in regs if r["region_id"] == rid))

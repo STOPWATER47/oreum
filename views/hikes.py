@@ -58,8 +58,8 @@ def save(fn, form, ok_msg):
 @st.dialog("기록 삭제")
 def confirm_delete(h):
     with st.container(key="alert-hike"):
-        ui.alert_text("이 기록을 삭제할까요?",
-                      f"{h['nickname']} 님의 {h['peak_name']} {h['course_name']} 기록({h['hiked_on']})은 되돌릴 수 없어요.")
+        where = h["course_name"] if h["peak_name"] in h["course_name"] else f"{h['peak_name']} {h['course_name']}"
+        ui.alert_text("이 기록을 삭제할까요?", f"{h['nickname']} 님의 {where} 기록({h['hiked_on']})은 되돌릴 수 없어요.")
         b1, b2 = st.columns(2)
         if b1.button("취소", key="alert_hike_cancel", use_container_width=True):
             st.rerun()

@@ -92,6 +92,19 @@ def confirm_delete(c):
             st.rerun()
 
 
+@st.dialog("규칙 삭제")
+def confirm_delete_rule(r):
+    with st.container(key="alert-rule"):
+        ui.alert_text(f"{r['season']} 입산 규칙을 삭제할까요?", "삭제하면 되돌릴 수 없어요.")
+        b1, b2 = st.columns(2)
+        if b1.button("취소", key="alert_rule_cancel", use_container_width=True):
+            st.rerun()
+        if b2.button("삭제", key="alert_rule_ok", use_container_width=True):
+            q.delete_rule(db, r["rule_id"])
+            ui.flash("입산 규칙을 삭제했어요.")
+            st.rerun()
+
+
 # ------------------------------------------------------------------ 코스 목록
 courses = q.courses(db, pid)
 rules = q.rules(db, [c["course_id"] for c in courses])
@@ -145,10 +158,10 @@ with tab_list:
 
         # ---------------- 입산 규칙
         st.markdown("#### 계절별 입산 규칙")
-        st.caption("동절기와 하절기마다 하나씩 등록할 수 있어요 (UNIQUE: 코스 + 계절). 시각은 24시간 형식으로 입력해요.")
+        st.caption("동절기와 하절기마다 하나씩 등록할 수 있어요 (UNIQUE: 코스와 계절). 시각은 24시간 형식으로 입력해요.")
         crules = rules.get(sel["course_id"], [])
         for r in crules:
-            with st.expander(f'{r["season"]} {r["start_month"]}~{r["end_month"]}월, 입산 {fmt(r["entry_open_min"])}~{fmt(r["entry_close_min"])}'
+            with st.expander(f'{r["season"]} {r["start_month"]}\\~{r["end_month"]}월, 입산 {fmt(r["entry_open_min"])}\\~{fmt(r["entry_close_min"])}'
                              + (f', 하산 시작 마감 {fmt(r["descent_by_min"])}' if r["descent_by_min"] is not None else "")):
                 rf = rule_form(f"rule_{r['rule_id']}", r)
                 if rf:
@@ -163,9 +176,7 @@ with tab_list:
                         except DBError as err:
                             st.error(V.friendly_db_error(err))
                 if st.button("이 규칙 삭제", key=f"del_rule_{r['rule_id']}"):
-                    q.delete_rule(db, r["rule_id"])
-                    ui.flash("입산 규칙을 삭제했어요.")
-                    st.rerun()
+                    confirm_delete_rule(r)
         if len(crules) < 2:
             with st.expander("규칙 추가", expanded=not crules):
                 rf = rule_form(f"add_rule_{sel['course_id']}")
