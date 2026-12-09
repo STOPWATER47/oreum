@@ -123,8 +123,6 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .o-tag.ink { background: var(--ink); color: var(--lime); }
 .o-note { font-size: 13px; color: var(--muted); }
 .o-info { background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9); border-radius: 16px; padding: 14px 18px; font-size: 14.5px; color: #3B403C; }
-.o-cascade { background: #FFF4EE; border: 1px solid #F6C9B4; border-radius: 16px; padding: 12px 16px; margin: 6px 0 12px; font-size: 14.5px; }
-.o-cascade b { color: #C2410C; }
 @media (max-width: 900px) {
   [data-testid="stMainBlockContainer"] { padding: 12px 14px 48px; }
   .st-key-navpills { width: calc(100vw - 40px); } .st-key-topbar [data-testid="stHorizontalBlock"] { grid-template-columns: 1fr; }
@@ -132,6 +130,26 @@ h1, h2, h3 { letter-spacing: -.02em; }
   .o-clock { display: none; }
 }
 </style>
+/* 삭제 확인 창: 휴대폰 알림처럼 작은 카드, 가운데 문장, 아래 두 버튼(취소 | 삭제) */
+[data-testid="stDialog"]:has([class*="st-key-alert"]) { align-items: center !important; }
+[data-testid="stDialog"] > div:has([class*="st-key-alert"]) { width: 300px !important; max-width: 86vw !important; border-radius: 16px !important;
+  overflow: hidden; margin: 0 auto !important; background: rgba(250, 250, 248, .97) !important; }
+section[role="dialog"]:has([class*="st-key-alert"]) { width: 100% !important; border-radius: 0 !important; }
+section[role="dialog"]:has([class*="st-key-alert"]) > button,
+section[role="dialog"]:has([class*="st-key-alert"]) > h2 { display: none !important; }
+section[role="dialog"]:has([class*="st-key-alert"]) > div { padding: 22px 20px 0 !important; }
+[class*="st-key-alert"] { gap: 6px !important; text-align: center; }
+[class*="st-key-alert"] [data-testid="stMarkdown"], [class*="st-key-alert"] [data-testid="stMarkdownContainer"] { text-align: center !important; width: 100%; }
+.o-q { font-size: 16.5px; font-weight: 600; color: #111312; line-height: 1.45; word-break: keep-all; }
+.o-sub { font-size: 13.5px; color: #6b6f6c; line-height: 1.5; word-break: keep-all; margin-top: 4px; }
+[class*="st-key-alert"] [data-testid="stLayoutWrapper"]:has([data-testid="stHorizontalBlock"]) { margin: 14px 0 0 !important; width: 100% !important; align-self: stretch !important; }
+[class*="st-key-alert"] [data-testid="stHorizontalBlock"] { gap: 0 !important; margin: 0 !important; width: 100% !important; border-top: 1px solid rgba(17, 19, 18, .12); }
+[class*="st-key-alert"] [data-testid="stHorizontalBlock"] > div { padding: 0 !important; min-width: 0; }
+[class*="st-key-alert"] [data-testid="stHorizontalBlock"] > div:first-child { border-right: 1px solid rgba(17, 19, 18, .12); }
+[class*="st-key-alert"] .stButton button { background: transparent !important; border: 0 !important; border-radius: 0 !important; height: 50px;
+  width: 100%; font-size: 16px; color: #111312 !important; box-shadow: none !important; }
+[class*="st-key-alert"] .stButton button:hover { background: rgba(17, 19, 18, .05) !important; }
+[class*="st-key-alert"] [data-testid="stHorizontalBlock"] > div:last-child .stButton button { color: #E5484D !important; font-weight: 600; }
 """
 
 EXPLORE_CSS = """
@@ -215,3 +233,23 @@ def focus_peak():
         if k in qp:
             del qp[k]
     return st.session_state.get("focus_peak")
+
+
+def obj(word):
+    """목적격 조사: 받침이 있으면 '을', 없으면 '를' (한글이 아니면 '을(를)')"""
+    ch = (word or " ")[-1]
+    if "가" <= ch <= "힣":
+        return "을" if (ord(ch) - 0xAC00) % 28 else "를"
+    return "을(를)"
+
+
+def alert_text(question, detail):
+    """삭제 확인 창의 문장: 굵은 질문 한 줄과 회색 설명 한 줄"""
+    st.markdown(f'<div class="o-q">{_html.escape(question)}</div><div class="o-sub">{_html.escape(detail)}</div>',
+                unsafe_allow_html=True)
+
+
+def cascade_note(parts):
+    """[(이름, 개수)] 중 0개가 아닌 것만 골라 '코스 1개, 등반 기록 2개도 함께 지워지고, 되돌릴 수 없어요.'"""
+    items = [f"{name} {n}개" for name, n in parts if n]
+    return (", ".join(items) + "도 함께 지워지고, 되돌릴 수 없어요.") if items else "삭제하면 되돌릴 수 없어요."

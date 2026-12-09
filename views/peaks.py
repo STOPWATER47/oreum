@@ -28,7 +28,7 @@ def peak_form(key, d=None, with_course=False):
         ids = list(REGION_LABEL)
         region_id = c3.selectbox("지역(읍·면·동) *", ids, format_func=REGION_LABEL.get,
                                  index=ids.index(d["region_id"]) if d.get("region_id") in ids else None,
-                                 placeholder="골라 주세요", key=f"{key}_region")
+                                 placeholder="예: 조천읍", key=f"{key}_region")
         c4, c5, c6, c7 = st.columns(4)
         lat = c4.number_input("위도 *", 33.0, 34.0, float(d.get("latitude") or 33.40), step=0.0001, format="%.5f", key=f"{key}_lat")
         lon = c5.number_input("경도 *", 126.0, 127.0, float(d.get("longitude") or 126.55), step=0.0001, format="%.5f", key=f"{key}_lon")
@@ -69,23 +69,21 @@ def peak_form(key, d=None, with_course=False):
 @st.dialog("봉우리 삭제")
 def confirm_delete(p):
     c = q.cascade_counts(db, p["peak_id"])
-    st.markdown(f"**{p['name']}** ({p['region']}, 해발 {p['elevation_m']:,}m) 을(를) 삭제할까요?")
-    st.html(f'<div class="o-cascade">함께 삭제되는 데이터: 코스 <b>{c["courses"]}개</b>, 입산 규칙 <b>{c["rules"]}개</b>'
-            f', 등반 기록 <b>{c["hikes"]}개</b><br><span class="o-note">ON DELETE CASCADE 로 연결된 행이 같이 지워지고, 되돌릴 수 없어요.</span></div>')
-    ok = st.checkbox("함께 지워지는 데이터를 확인했어요")
-    with st.container(key="danger-peak"):
+    with st.container(key="alert-peak"):
+        ui.alert_text(f"{p['name']}{ui.obj(p['name'])} 삭제할까요?",
+                      ui.cascade_note([("코스", c["courses"]), ("입산 규칙", c["rules"]), ("등반 기록", c["hikes"])]))
         b1, b2 = st.columns(2)
-        if b1.button("영구 삭제", type="primary", disabled=not ok, use_container_width=True) and ok:
+        if b1.button("취소", key="alert_peak_cancel", use_container_width=True):
+            st.rerun()
+        if b2.button("삭제", key="alert_peak_ok", use_container_width=True):
             try:
                 q.delete_peak(db, p["peak_id"])
             except DBError as err:
                 st.error(V.friendly_db_error(err))
                 return
             st.session_state.pop("focus_peak", None)
-            ui.flash(f"'{p['name']}'과(와) 연결된 데이터 {c['courses'] + c['rules'] + c['hikes']}건을 삭제했어요.")
+            ui.flash(f"{p['name']}{ui.obj(p['name'])} 삭제했어요.")
             st.rerun()
-    if b2.button("취소", use_container_width=True):
-        st.rerun()
 
 
 tab_list, tab_add, tab_region = st.tabs(["검색, 수정, 삭제", "새 봉우리 추가", "지역 관리"])
@@ -93,7 +91,7 @@ tab_list, tab_add, tab_region = st.tabs(["검색, 수정, 삭제", "새 봉우�
 # ------------------------------------------------------------------ 검색
 with tab_list:
     f1, f2, f3, f4 = st.columns([2.2, 1.4, 1.2, 1.4])
-    keyword = f1.text_input("검색", placeholder="이름, 주소, 지역", label_visibility="collapsed")
+    keyword = f1.text_input("검색", placeholder="예: 관음사, 조천읍", label_visibility="collapsed")
     areas = f2.multiselect("권역", V.AREAS, placeholder="권역 전체", label_visibility="collapsed")
     kinds = f3.multiselect("종류", V.KINDS, placeholder="종류 전체", label_visibility="collapsed")
     order = f4.selectbox("정렬", ["elevation", "prominence", "name"], label_visibility="collapsed",

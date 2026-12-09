@@ -57,16 +57,16 @@ def save(fn, form, ok_msg):
 
 @st.dialog("기록 삭제")
 def confirm_delete(h):
-    st.markdown(f"**{h['hiked_on']} {h['nickname']}** 님의 **{h['peak_name']} {h['course_name']}** 기록을 삭제할까요?")
-    st.caption("삭제하면 되돌릴 수 없어요.")
-    with st.container(key="danger-hike"):
+    with st.container(key="alert-hike"):
+        ui.alert_text("이 기록을 삭제할까요?",
+                      f"{h['nickname']} 님의 {h['peak_name']} {h['course_name']} 기록({h['hiked_on']})은 되돌릴 수 없어요.")
         b1, b2 = st.columns(2)
-        if b1.button("삭제", type="primary", use_container_width=True):
+        if b1.button("취소", key="alert_hike_cancel", use_container_width=True):
+            st.rerun()
+        if b2.button("삭제", key="alert_hike_ok", use_container_width=True):
             q.delete_hike(db, h["hike_id"])
             ui.flash("기록을 삭제했어요.")
             st.rerun()
-    if b2.button("취소", use_container_width=True):
-        st.rerun()
 
 
 tab_add, tab_list = st.tabs(["기록 남기기", "기록 찾아보기, 수정, 삭제"])
@@ -74,7 +74,7 @@ tab_add, tab_list = st.tabs(["기록 남기기", "기록 찾아보기, 수정, �
 with tab_add:
     fid = ui.focus_peak()
     pid = st.selectbox("어디에 다녀왔나요?", pids, index=pids.index(fid) if fid in pids else None,
-                       format_func=plabel.get, placeholder="봉우리 이름을 입력하거나 골라 주세요", key="hike_peak")
+                       format_func=plabel.get, placeholder="예: 한라산", key="hike_peak")
     if pid:
         if pid != fid:
             st.session_state["focus_peak"] = pid
@@ -94,7 +94,7 @@ with tab_add:
 with tab_list:
     f1, f2 = st.columns([2, 1])
     fp = f1.selectbox("봉우리", [None] + pids, format_func=lambda i: "전체 봉우리" if i is None else plabel[i], key="hike_filter_peak")
-    fn = f2.text_input("닉네임", placeholder="닉네임으로 찾기", key="hike_filter_nick")
+    fn = f2.text_input("닉네임", placeholder="예: 오름러버", key="hike_filter_nick")
     hs = q.search_hikes(db, peak_id=fp, nickname=fn.strip() or None)
     st.caption(f"기록 {len(hs)}건. '샘플'은 예시로 넣어 둔 기록이에요.")
     if hs:

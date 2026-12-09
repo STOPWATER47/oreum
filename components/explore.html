@@ -233,7 +233,7 @@ button { cursor: pointer; }
 </div>
 
 <div class="z filters">
-  <label class="searchwrap"><span id="ic-search"></span><input id="f-q" type="search" placeholder="오름 이름이나 지역"></label>
+  <label class="searchwrap"><span id="ic-search"></span><input id="f-q" type="search" placeholder="예: 관음사, 다랑쉬오름"></label>
   <label class="pill glass"><span class="lab">권역</span><select id="f-area"><option value="">전체</option></select><span class="cv"></span></label>
   <label class="pill glass"><span class="lab">종류</span><select id="f-kind"><option value="">전체</option><option>오름</option><option>산</option></select><span class="cv"></span></label>
   <label class="pill glass"><span class="lab">해발</span><select id="f-elev">
@@ -617,8 +617,10 @@ window.__oreumMain = function () {
 
   const slopeOf = p => (R[p.kakao] || {}).slope || Math.round(p.prom / 6);
   const shortest = p => p.courses.length ? Math.min(...p.courses.map(c => c.min)) : 9999;
+  // 검색어가 코스 이름이나 출발, 도착 지점에 들어 있으면 그 코스 (예: '관음사' → 한라산의 관음사 탐방로)
+  const courseHit = p => state.q ? p.courses.find(c => c.name.includes(state.q) || c.start.includes(state.q) || c.end.includes(state.q)) : null;
   function matches(p) {
-    if (state.q && !(p.name.includes(state.q) || p.region.includes(state.q) || (p.addr || '').includes(state.q))) return false;
+    if (state.q && !(p.name.includes(state.q) || p.region.includes(state.q) || (p.addr || '').includes(state.q) || courseHit(p))) return false;
     if (state.area && p.area !== state.area) return false;
     if (state.kind && p.kind !== state.kind) return false;
     if (state.elev) { const [a, b] = state.elev.split('-').map(Number); if (p.elev < a || p.elev >= b) return false; }
@@ -741,7 +743,8 @@ window.__oreumMain = function () {
     $('h-bars').querySelectorAll('i').forEach((b, i) => b.classList.toggle('on', !!selp && Math.min(19, Math.floor(selp.elev / 100)) === i));
   }
   function select(id, fly) {
-    state.sel = id; state.course = null; drawRail(); drawDetail(); refreshHisto();
+    const hp = G.peaks.find(x => x.id === id), hit = hp && courseHit(hp);
+    state.sel = id; state.course = hit ? hit.id : null; drawRail(); drawDetail(); refreshHisto();
     const card = $('rail').querySelector(`.card[data-id="${id}"]`); if (card) card.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     const m = markers.find(m => m.p.id === id);
     if (fly && m) frameRoute(m);

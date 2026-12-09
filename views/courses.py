@@ -20,7 +20,7 @@ fid = ui.focus_peak()
 if fid not in ids:                      # 처음 들어오면 코스가 가장 많은 한라산을 보여줌
     fid = next((p["peak_id"] for p in peaks if p["name"] == "한라산"), None)
 pid = st.selectbox("봉우리", ids, index=ids.index(fid) if fid in ids else None, format_func=label.get,
-                   placeholder="봉우리 이름을 입력하거나 골라 주세요", key="course_peak")
+                   placeholder="예: 한라산", key="course_peak")
 if not pid:
     ui.note("먼저 봉우리를 골라 주세요. 3D 지도에서 봉우리를 고른 뒤 '코스 관리'로 오면 자동으로 선택돼요.")
     st.stop()
@@ -75,23 +75,21 @@ def rule_form(key, d=None):
 @st.dialog("코스 삭제")
 def confirm_delete(c):
     n = q.course_cascade_counts(db, c["course_id"])
-    st.markdown(f"**{c['name']}** 코스를 삭제할까요?")
-    st.html(f'<div class="o-cascade">함께 삭제되는 데이터: 입산 규칙 <b>{n["rules"]}개</b>, 등반 기록 <b>{n["hikes"]}개</b>'
-            '<br><span class="o-note">되돌릴 수 없어요.</span></div>')
-    ok = st.checkbox("함께 지워지는 데이터를 확인했어요", key="del_course_ok")
-    with st.container(key="danger-course"):
+    with st.container(key="alert-course"):
+        ui.alert_text(f"{c['name']}{ui.obj(c['name'])} 삭제할까요?",
+                      ui.cascade_note([("입산 규칙", n["rules"]), ("등반 기록", n["hikes"])]))
         b1, b2 = st.columns(2)
-        if b1.button("영구 삭제", type="primary", disabled=not ok, use_container_width=True) and ok:
+        if b1.button("취소", key="alert_course_cancel", use_container_width=True):
+            st.rerun()
+        if b2.button("삭제", key="alert_course_ok", use_container_width=True):
             try:
                 q.delete_course(db, c["course_id"])
             except DBError as err:
                 st.error(V.friendly_db_error(err))
                 return
             st.session_state.pop("focus_course", None)
-            ui.flash(f"'{c['name']}' 코스를 삭제했어요.")
+            ui.flash(f"{c['name']}{ui.obj(c['name'])} 삭제했어요.")
             st.rerun()
-    if b2.button("취소", use_container_width=True):
-        st.rerun()
 
 
 # ------------------------------------------------------------------ 코스 목록

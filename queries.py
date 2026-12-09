@@ -38,8 +38,10 @@ def search_peaks(db, areas=None, kinds=None, elev_range=None, difficulties=None,
         sql += " AND EXISTS (SELECT 1 FROM courses c3 WHERE c3.peak_id = p.peak_id AND c3.duration_min <= ?)"
         params.append(max_duration)
     if keyword:
-        sql += " AND (p.name LIKE ? OR p.address LIKE ? OR r.name LIKE ?)"
-        params += [f"%{keyword}%"] * 3
+        sql += (" AND (p.name LIKE ? OR p.address LIKE ? OR r.name LIKE ?"
+                " OR EXISTS (SELECT 1 FROM courses ck WHERE ck.peak_id = p.peak_id"
+                " AND (ck.name LIKE ? OR ck.start_point LIKE ? OR ck.end_point LIKE ?)))")
+        params += [f"%{keyword}%"] * 6
     sql += " GROUP BY p.peak_id"
     sql += {"elevation": " ORDER BY p.elevation_m DESC", "prominence": " ORDER BY p.prominence_m DESC",
             "name": " ORDER BY p.name"}.get(order, " ORDER BY p.elevation_m DESC")
